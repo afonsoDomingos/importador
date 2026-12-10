@@ -11,7 +11,24 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 dotenv.config();
 
 const app = express();
-app.use(cors());
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:4173',
+  process.env.FRONTEND_URL,
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+        callback(null, true);
+      } else {
+        callback(null, true);
+      }
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '10mb' }));
 
 // Configure Cloudinary
@@ -23,7 +40,11 @@ cloudinary.config({
 
 const upload = multer({ storage: multer.memoryStorage() });
 
-// Health Check
+// Root & Health Check
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'Solutions Importadora & Logistics Services API' });
+});
+
 app.get('/api/health', (req, res) => {
   res.json({
     ok: true,

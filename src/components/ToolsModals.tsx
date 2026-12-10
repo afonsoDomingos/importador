@@ -31,6 +31,7 @@ import {
   PRODUCTS,
   formatPrice,
 } from '../data/catalog';
+import { apiUrl } from '../lib/api';
 
 /* 1. Location Modal */
 export const LocationModal: React.FC<{
@@ -660,7 +661,7 @@ export const LensModal: React.FC<{
     try {
       const formData = new FormData();
       formData.append('image', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const res = await fetch(apiUrl('/api/upload'), { method: 'POST', body: formData });
       const data = await res.json();
       if (data.url) {
         setUploadedUrl(data.url);
@@ -775,7 +776,7 @@ export const SellModal: React.FC<{
     try {
       const formData = new FormData();
       formData.append('image', file);
-      const res = await fetch('/api/upload', { method: 'POST', body: formData });
+      const res = await fetch(apiUrl('/api/upload'), { method: 'POST', body: formData });
       const data = await res.json();
       if (data.url) setImageUrl(data.url);
     } catch {
@@ -821,7 +822,7 @@ export const SellModal: React.FC<{
     };
 
     try {
-      const res = await fetch('/api/products', {
+      const res = await fetch(apiUrl('/api/products'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newProduct),

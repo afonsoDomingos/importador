@@ -28,6 +28,7 @@ import {
   PRODUCTS,
   formatPrice,
 } from './data/catalog';
+import { apiUrl } from './lib/api';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { ProductCard } from './components/ProductCard';
@@ -76,17 +77,17 @@ export function App() {
     const syncFromDb = async () => {
       try {
         const [prodRes, ordRes, rfqRes, chatRes] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/orders'),
-          fetch('/api/rfqs'),
-          fetch('/api/chats'),
+          fetch(apiUrl('/api/products')),
+          fetch(apiUrl('/api/orders')),
+          fetch(apiUrl('/api/rfqs')),
+          fetch(apiUrl('/api/chats')),
         ]);
         if (prodRes.ok) {
           const dbProds = await prodRes.json();
           if (Array.isArray(dbProds) && dbProds.length > 0) {
             setProducts(dbProds);
           } else {
-            const seedRes = await fetch('/api/products/seed', {
+            const seedRes = await fetch(apiUrl('/api/products/seed'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ products: PRODUCTS }),
@@ -236,7 +237,7 @@ export function App() {
     };
     setOrders((prev) => [newOrder, ...prev]);
     setCart([]);
-    fetch('/api/orders', {
+    fetch(apiUrl('/api/orders'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newOrder),
@@ -287,7 +288,7 @@ export function App() {
       )
     );
 
-    fetch(`/api/chats/${threadId}/messages`, {
+    fetch(apiUrl(`/api/chats/${threadId}/messages`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sender: 'user', text, time: 'Agora' }),
@@ -313,7 +314,7 @@ export function App() {
             : t
         )
       );
-      fetch(`/api/chats/${threadId}/messages`, {
+      fetch(apiUrl(`/api/chats/${threadId}/messages`), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sender: 'supplier', text: replyText, time: 'Agora' }),
@@ -332,7 +333,7 @@ export function App() {
       quotesCount: 0,
     };
     setRfqs((prev) => [newRfq, ...prev]);
-    fetch('/api/rfqs', {
+    fetch(apiUrl('/api/rfqs'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(newRfq),
