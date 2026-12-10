@@ -16,6 +16,9 @@ import {
   Clock,
   Store,
   Trash2,
+  Pencil,
+  Users,
+  X,
 } from 'lucide-react';
 import {
   CurrencyCode,
@@ -26,6 +29,13 @@ import {
 } from '../types';
 import { formatPrice } from '../data/catalog';
 
+export interface AdminUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'buyer';
+}
+
 interface DashboardViewProps {
   userName: string;
   userRole: 'admin' | 'buyer';
@@ -35,6 +45,7 @@ interface DashboardViewProps {
   orders: Order[];
   rfqs: RfqRequest[];
   products: Product[];
+  users: AdminUser[];
   favoritesCount: number;
   chatsCount: number;
   onBackToCatalog: () => void;
@@ -45,10 +56,17 @@ interface DashboardViewProps {
   onOpenFavorites: () => void;
   onSelectProduct: (p: Product) => void;
   onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
+  onDeleteOrder: (orderId: string) => void;
+  onUpdateProduct: (productId: string, patch: Partial<Product>) => void;
   onDeleteProduct: (productId: string) => void;
+  onUpdateRfqStatus: (rfqId: string, status: RfqRequest['status']) => void;
+  onDeleteRfq: (rfqId: string) => void;
+  onCreateUser: (name: string, email: string, password: string) => void;
+  onUpdateUserRole: (userId: string, role: 'admin' | 'buyer') => void;
+  onDeleteUser: (userId: string) => void;
 }
 
-type DashTab = 'overview' | 'orders' | 'rfqs' | 'catalog';
+type DashTab = 'overview' | 'orders' | 'rfqs' | 'catalog' | 'users';
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   userName,
@@ -59,6 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   orders,
   rfqs,
   products,
+  users,
   favoritesCount,
   chatsCount,
   onBackToCatalog,
@@ -69,9 +88,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenFavorites,
   onSelectProduct,
   onUpdateOrderStatus,
+  onDeleteOrder,
+  onUpdateProduct,
   onDeleteProduct,
+  onUpdateRfqStatus,
+  onDeleteRfq,
+  onCreateUser,
+  onUpdateUserRole,
+  onDeleteUser,
 }) => {
   const [tab, setTab] = useState<DashTab>('overview');
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPrice, setEditPrice] = useState(0);
+  const [editMoq, setEditMoq] = useState(1);
+
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPass, setNewUserPass] = useState('');
 
   const totalSpentMzn = orders.reduce((acc, o) => acc + o.totalMzn, 0);
   const monthlyData = [
@@ -209,6 +243,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           { id: 'orders', label: `Pedidos (${orders.length})` },
           { id: 'rfqs', label: `Cotações RFQ (${rfqs.length})` },
           { id: 'catalog', label: `Catálogo MongoDB (${products.length})` },
+          ...(userRole === 'admin' ? [{ id: 'users', label: `Utilizadores (${users.length})` }] : []),
         ].map((t) => (
           <button
             key={t.id}
@@ -385,7 +420,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     )}
                   </td>
                   <td className="py-3 text-right font-extrabold text-[#0056d2]">
-                    {formatPrice(ord.totalMzn, currency)}
+                    <div className="flex items-center justify-end gap-2">
+                      <span>{formatPrice(ord.totalMzn, currency)}</span>
+                      {userRole === 'admin' && (
+                        <button
+                          onClick={() => onDeleteOrder(ord.id)}
+                          title="Apagar pedido"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -410,11 +456,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {rfqs.map((r) => (
               <div key={r.id} className="p-4 rounded-2xl border border-slate-200 space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-[#0056d2]">{r.id}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056d2] text-[11px] font-bold">
-                    {r.status}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {userRole === 'admin' ? (
+                      <select
+                        value={r.status}
+                        onChange={(e) =>
+                          onUpdateRfqStatus(r.id, e.target.value as RfqRequest['status'])
+                        }
+                        className="px-2 py-0.5 rounded-xl border border-blue-200 bg-blue-50 text-[#0056d2] text-[11px] font-bold outline-none"
+                      >
+                        <option value="Aguardando Cotações">Aguardando Cotações</option>
+                        <option value="3 Cotações Recebidas">3 Cotações Recebidas</option>
+                        <option value="Em Negociação">Em Negociação</option>
+                      </select>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0056d2] text-[11px] font-bold">
+                        {r.status}
+                      </span>
+                    )}
+                    {userRole === 'admin' && (
+                      <button
+                        onClick={() => onDeleteRfq(r.id)}
+                        title="Apagar cotação"
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <div className="font-bold text-sm text-slate-900">{r.productName}</div>
                 <div className="text-xs text-slate-500">
@@ -467,19 +538,176 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
                 {userRole === 'admin' && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteProduct(p.id);
-                    }}
-                    title="Remover produto"
-                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProduct(p);
+                        setEditTitle(p.title);
+                        setEditPrice(p.minPriceMzn);
+                        setEditMoq(p.moq);
+                      }}
+                      title="Editar produto"
+                      className="p-2 rounded-xl text-slate-400 hover:text-[#0056d2] hover:bg-blue-50 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteProduct(p.id);
+                      }}
+                      title="Remover produto"
+                      className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'users' && userRole === 'admin' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+          <div className="flex items-center gap-2">
+            <Users className="w-5 h-5 text-[#0056d2]" />
+            <h3 className="font-extrabold text-base text-slate-900">
+              Gestão de Utilizadores (MongoDB)
+            </h3>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newUserEmail || !newUserPass) return;
+              onCreateUser(newUserName || 'Importador MZ', newUserEmail, newUserPass);
+              setNewUserName('');
+              setNewUserEmail('');
+              setNewUserPass('');
+            }}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-blue-50/50 p-4 rounded-2xl border border-blue-100"
+          >
+            <input
+              required
+              value={newUserName}
+              onChange={(e) => setNewUserName(e.target.value)}
+              placeholder="Nome"
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            />
+            <input
+              type="email"
+              required
+              value={newUserEmail}
+              onChange={(e) => setNewUserEmail(e.target.value)}
+              placeholder="Email"
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            />
+            <input
+              type="password"
+              required
+              value={newUserPass}
+              onChange={(e) => setNewUserPass(e.target.value)}
+              placeholder="Senha"
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#0056d2] text-white font-bold text-xs hover:bg-[#0041a8] cursor-pointer"
+            >
+              + Criar Utilizador
+            </button>
+          </form>
+
+          <div className="divide-y divide-slate-100">
+            {users.map((u) => (
+              <div key={u._id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-bold text-slate-900">{u.name}</div>
+                  <div className="text-slate-500">{u.email}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={u.role}
+                    onChange={(e) => onUpdateUserRole(u._id, e.target.value as 'admin' | 'buyer')}
+                    className="px-2.5 py-1 rounded-xl border border-slate-200 bg-white font-bold text-xs"
+                  >
+                    <option value="buyer">Comprador</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                  <button
+                    onClick={() => onDeleteUser(u._id)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    title="Apagar utilizador"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Editar Produto */}
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base text-slate-900">Editar Produto</h3>
+              <button
+                onClick={() => setEditingProduct(null)}
+                className="p-1.5 rounded-full hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Título</label>
+                <input
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Preço Mínimo (MTn)</label>
+                  <input
+                    type="number"
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">MOQ</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={editMoq}
+                    onChange={(e) => setEditMoq(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                  />
+                </div>
+              </div>
+              <button
+                onClick={() => {
+                  onUpdateProduct(editingProduct.id, {
+                    title: editTitle,
+                    minPriceMzn: editPrice,
+                    moq: editMoq,
+                  });
+                  setEditingProduct(null);
+                }}
+                className="w-full py-2.5 rounded-full bg-[#0056d2] hover:bg-[#0041a8] text-white font-bold text-sm cursor-pointer"
+              >
+                Guardar Alterações no MongoDB
+              </button>
+            </div>
           </div>
         </div>
       )}

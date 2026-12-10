@@ -45,7 +45,7 @@ import {
   SellModal,
 } from './components/ToolsModals';
 import { Footer } from './components/Footer';
-import { DashboardView } from './components/DashboardView';
+import { AdminUser, DashboardView } from './components/DashboardView';
 import { AuthModal } from './components/AuthModal';
 
 export function App() {
@@ -75,16 +75,18 @@ export function App() {
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [rfqs, setRfqs] = useState<RfqRequest[]>(INITIAL_RFQS);
   const [chats, setChats] = useState<ChatThread[]>(INITIAL_CHATS);
+  const [users, setUsers] = useState<AdminUser[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string>(INITIAL_CHATS[0].id);
 
   useEffect(() => {
     const syncFromDb = async () => {
       try {
-        const [prodRes, ordRes, rfqRes, chatRes] = await Promise.all([
+        const [prodRes, ordRes, rfqRes, chatRes, userRes] = await Promise.all([
           fetch(apiUrl('/api/products')),
           fetch(apiUrl('/api/orders')),
           fetch(apiUrl('/api/rfqs')),
           fetch(apiUrl('/api/chats')),
+          fetch(apiUrl('/api/users')),
         ]);
         if (prodRes.ok) {
           const dbProds = await prodRes.json();
@@ -113,6 +115,10 @@ export function App() {
         if (chatRes.ok) {
           const dbChats = await chatRes.json();
           if (Array.isArray(dbChats) && dbChats.length > 0) setChats(dbChats);
+        }
+        if (userRes.ok) {
+          const dbUsers = await userRes.json();
+          if (Array.isArray(dbUsers)) setUsers(dbUsers);
         }
       } catch {
         // Fallback to local catalog if API is offline
@@ -353,9 +359,67 @@ export function App() {
     }).catch(() => {});
   };
 
+  const handleDeleteOrder = (orderId: string) => {
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    fetch(apiUrl(`/api/orders/${orderId}`), { method: 'DELETE' }).catch(() => {});
+  };
+
+  const handleUpdateProduct = (productId: string, patch: Partial<Product>) => {
+    setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, ...patch } : p)));
+    fetch(apiUrl(`/api/products/${productId}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    }).catch(() => {});
+  };
+
   const handleDeleteProduct = (productId: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== productId));
     fetch(apiUrl(`/api/products/${productId}`), { method: 'DELETE' }).catch(() => {});
+  };
+
+  const handleUpdateRfqStatus = (rfqId: string, status: RfqRequest['status']) => {
+    setRfqs((prev) => prev.map((r) => (r.id === rfqId ? { ...r, status } : r)));
+    fetch(apiUrl(`/api/rfqs/${rfqId}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    }).catch(() => {});
+  };
+
+  const handleDeleteRfq = (rfqId: string) => {
+    setRfqs((prev) => prev.filter((r) => r.id !== rfqId));
+    fetch(apiUrl(`/api/rfqs/${rfqId}`), { method: 'DELETE' }).catch(() => {});
+  };
+
+  const handleCreateUser = async (name: string, email: string, password: string) => {
+    try {
+      const res = await fetch(apiUrl('/api/auth/register'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      if (res.ok) {
+        const listRes = await fetch(apiUrl('/api/users'));
+        if (listRes.ok) setUsers(await listRes.json());
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleUpdateUserRole = (userId: string, role: 'admin' | 'buyer') => {
+    setUsers((prev) => prev.map((u) => (u._id === userId ? { ...u, role } : u)));
+    fetch(apiUrl(`/api/users/${userId}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    }).catch(() => {});
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    setUsers((prev) => prev.filter((u) => u._id !== userId));
+    fetch(apiUrl(`/api/users/${userId}`), { method: 'DELETE' }).catch(() => {});
   };
 
   const unreadMessages = chats.reduce((acc, c) => acc + c.unread, 0);
@@ -409,6 +473,7 @@ export function App() {
             orders={orders}
             rfqs={rfqs}
             products={products}
+            users={users}
             favoritesCount={favorites.length}
             chatsCount={chats.length}
             onBackToCatalog={() => setActiveView('home')}
@@ -419,7 +484,14 @@ export function App() {
             onOpenFavorites={() => setActiveView('favorites')}
             onSelectProduct={setSelectedProduct}
             onUpdateOrderStatus={handleUpdateOrderStatus}
+            onDeleteOrder={handleDeleteOrder}
+            onUpdateProduct={handleUpdateProduct}
             onDeleteProduct={handleDeleteProduct}
+            onUpdateRfqStatus={handleUpdateRfqStatus}
+            onDeleteRfq={handleDeleteRfq}
+            onCreateUser={handleCreateUser}
+            onUpdateUserRole={handleUpdateUserRole}
+            onDeleteUser={handleDeleteUser}
           />
         ) : (
           <>

@@ -160,6 +160,19 @@ app.post('/api/products', async (req, res) => {
   }
 });
 
+app.put('/api/products/:id', async (req, res) => {
+  try {
+    const updated = await ProductModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: req.body },
+      { new: true }
+    ).lean();
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.post('/api/products/seed', async (req, res) => {
   try {
     const count = await ProductModel.countDocuments();
@@ -205,10 +218,19 @@ app.patch('/api/orders/:id', async (req, res) => {
   try {
     const updated = await OrderModel.findOneAndUpdate(
       { id: req.params.id },
-      { $set: { status: req.body.status } },
+      { $set: req.body },
       { new: true }
     ).lean();
     res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/orders/:id', async (req, res) => {
+  try {
+    await OrderModel.findOneAndDelete({ id: req.params.id });
+    res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -236,6 +258,60 @@ app.post('/api/rfqs', async (req, res) => {
       createdAtLabel: req.body.createdAt || 'Agora mesmo',
     });
     res.status(201).json(rfq);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/rfqs/:id', async (req, res) => {
+  try {
+    const updated = await RfqModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: req.body },
+      { new: true }
+    ).lean();
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/rfqs/:id', async (req, res) => {
+  try {
+    await RfqModel.findOneAndDelete({ id: req.params.id });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Users CRUD (Admin)
+app.get('/api/users', async (req, res) => {
+  try {
+    const users = await UserModel.find({}, { passwordHash: 0 }).sort({ createdAt: -1 }).lean();
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/users/:id', async (req, res) => {
+  try {
+    const updated = await UserModel.findByIdAndUpdate(
+      req.params.id,
+      { $set: { role: req.body.role, name: req.body.name } },
+      { new: true, projection: { passwordHash: 0 } }
+    ).lean();
+    res.json(updated);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.delete('/api/users/:id', async (req, res) => {
+  try {
+    await UserModel.findByIdAndDelete(req.params.id);
+    res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
