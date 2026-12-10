@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Clock,
   Store,
+  Trash2,
 } from 'lucide-react';
 import {
   CurrencyCode,
@@ -27,6 +28,7 @@ import { formatPrice } from '../data/catalog';
 
 interface DashboardViewProps {
   userName: string;
+  userRole: 'admin' | 'buyer';
   isLoggedIn: boolean;
   selectedLocation: MozambiqueLocation;
   currency: CurrencyCode;
@@ -42,12 +44,15 @@ interface DashboardViewProps {
   onOpenMessages: () => void;
   onOpenFavorites: () => void;
   onSelectProduct: (p: Product) => void;
+  onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
+  onDeleteProduct: (productId: string) => void;
 }
 
 type DashTab = 'overview' | 'orders' | 'rfqs' | 'catalog';
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   userName,
+  userRole,
   isLoggedIn,
   selectedLocation,
   currency,
@@ -63,6 +68,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenMessages,
   onOpenFavorites,
   onSelectProduct,
+  onUpdateOrderStatus,
+  onDeleteProduct,
 }) => {
   const [tab, setTab] = useState<DashTab>('overview');
 
@@ -82,7 +89,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="bg-gradient-to-r from-[#0a2540] via-[#0041a8] to-[#0056d2] rounded-3xl p-6 sm:p-8 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-lg">
         <div>
           <div className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-xs font-bold text-blue-100 mb-2">
-            <ShieldCheck className="w-4 h-4" /> Dashboard Solutions Importadora & Logistics
+            <ShieldCheck className="w-4 h-4" />
+            {userRole === 'admin'
+              ? 'Painel Administrativo · Solutions Importadora'
+              : 'Dashboard Solutions Importadora & Logistics'}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold">
             Bem-vindo, {isLoggedIn ? userName : 'Visitante'}
@@ -354,9 +364,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </td>
                   <td className="py-3 text-slate-600">{ord.paymentMethod}</td>
                   <td className="py-3">
-                    <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#0056d2] font-bold text-[11px]">
-                      {ord.status}
-                    </span>
+                    {userRole === 'admin' ? (
+                      <select
+                        value={ord.status}
+                        onChange={(e) =>
+                          onUpdateOrderStatus(ord.id, e.target.value as Order['status'])
+                        }
+                        className="px-2.5 py-1 rounded-xl border border-blue-200 bg-blue-50 text-[#0056d2] font-bold text-[11px] outline-none"
+                      >
+                        <option value="Aguardando Pagamento">Aguardando Pagamento</option>
+                        <option value="Em Trânsito Marítimo">Em Trânsito Marítimo</option>
+                        <option value="Desembaraço Aduaneiro (Maputo)">Desembaraço Aduaneiro (Maputo)</option>
+                        <option value="Pronto para Levantamento">Pronto para Levantamento</option>
+                        <option value="Entregue">Entregue</option>
+                      </select>
+                    ) : (
+                      <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#0056d2] font-bold text-[11px]">
+                        {ord.status}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 text-right font-extrabold text-[#0056d2]">
                     {formatPrice(ord.totalMzn, currency)}
@@ -440,6 +466,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {formatPrice(p.minPriceMzn, currency)}
                   </div>
                 </div>
+                {userRole === 'admin' && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteProduct(p.id);
+                    }}
+                    title="Remover produto"
+                    className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             ))}
           </div>

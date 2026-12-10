@@ -106,3 +106,15 @@ export const ProductModel = mongoose.model('Product', productSchema);
 export const OrderModel = mongoose.model('Order', orderSchema);
 export const RfqModel = mongoose.model('Rfq', rfqSchema);
 export const ChatModel = mongoose.model('Chat', chatSchema);
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    role: { type: String, enum: ['admin', 'buyer'], default: 'buyer' },
+  },
+  { timestamps: true }
+);
+
+export const UserModel = mongoose.model('User', userSchema);

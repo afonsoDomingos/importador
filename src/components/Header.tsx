@@ -57,8 +57,10 @@ interface HeaderProps {
   onChangeView: (view: 'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel') => void;
   favoritesCount: number;
   userName: string;
+  userRole: 'admin' | 'buyer';
   isLoggedIn: boolean;
   onToggleAuth: () => void;
+  onOpenAuthModal: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -84,8 +86,10 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeView,
   favoritesCount,
   userName,
+  userRole,
   isLoggedIn,
   onToggleAuth,
+  onOpenAuthModal,
 }) => {
   const [searchFocused, setSearchFocused] = useState(false);
   const [showCartPopover, setShowCartPopover] = useState(false);
@@ -350,16 +354,18 @@ export const Header: React.FC<HeaderProps> = ({
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-bold text-base text-slate-900">Oi, {userName}</p>
-                          <p className="text-xs text-[#0056d2] font-medium">Conta Importador Verificado MZ</p>
+                          <p className="text-xs text-[#0056d2] font-medium">
+                            {userRole === 'admin' ? 'Administrador Geral' : 'Conta Importador Verificado MZ'}
+                          </p>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0056d2] text-[10px] font-bold">
-                          VIP
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0056d2] text-[10px] font-bold uppercase">
+                          {userRole === 'admin' ? 'ADMIN' : 'VIP'}
                         </span>
                       </div>
                     ) : (
                       <button
                         onClick={() => {
-                          onToggleAuth();
+                          onOpenAuthModal();
                           setShowUserMenu(false);
                         }}
                         className="w-full py-2 rounded-full bg-[#0056d2] text-white font-semibold text-sm hover:bg-[#0041a8] transition cursor-pointer"
@@ -449,6 +455,15 @@ export const Header: React.FC<HeaderProps> = ({
 
                   {isLoggedIn && (
                     <div className="border-t border-slate-100 pt-1.5 mt-1">
+                      <button
+                        onClick={() => {
+                          onOpenAuthModal();
+                          setShowUserMenu(false);
+                        }}
+                        className="w-full px-5 py-2 text-left text-xs font-semibold text-[#0056d2] hover:bg-blue-50 flex items-center gap-3 cursor-pointer"
+                      >
+                        <User className="w-4 h-4" /> Trocar de Conta / Admin
+                      </button>
                       <button
                         onClick={() => {
                           onToggleAuth();

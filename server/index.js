@@ -3,9 +3,10 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import dns from 'dns';
+import crypto from 'crypto';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
-import { ProductModel, OrderModel, RfqModel, ChatModel } from './models.js';
+import { ProductModel, OrderModel, RfqModel, ChatModel, UserModel } from './models.js';
 
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 dotenv.config();
@@ -39,6 +40,71 @@ cloudinary.config({
 });
 
 const upload = multer({ storage: multer.memoryStorage() });
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, key] = stored.split(':');
+  const hash = crypto.scryptSync(password, salt, 64);
+  const keyBuf = Buffer.from(key, 'hex');
+  return crypto.timingSafeEqual(hash, keyBuf);
+}
+
+async function seedDefaultAdmin() {
+  const adminEmail = 'admin@importadora.com';
+  const existing = await UserModel.findOne({ email: adminEmail });
+  if (!existing) {
+    await UserModel.create({
+      name: 'Administrador Solutions',
+      email: adminEmail,
+      passwordHash: hashPassword('@Admin123@'),
+      role: 'admin',
+    });
+    console.log('Conta Admin criada no MongoDB: admin@importadora.com');
+  }
+}
+
+// Auth Routes
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await UserModel.findOne({ email: String(email).toLowerCase().trim() });
+    if (!user || !verifyPassword(String(password), user.passwordHash)) {
+      return res.status(401).json({ error: 'Email ou senha inválidos' });
+    }
+    res.json({
+      user: { name: user.name, email: user.email, role: user.role },
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+    const normalized = String(email).toLowerCase().trim();
+    const exists = await UserModel.findOne({ email: normalized });
+    if (exists) {
+      return res.status(400).json({ error: 'Este email já está registado' });
+    }
+    const user = await UserModel.create({
+      name: name || 'Importador MZ',
+      email: normalized,
+      passwordHash: hashPassword(String(password)),
+      role: 'buyer',
+    });
+    res.status(201).json({
+      user: { name: user.name, email: user.email, role: user.role },
+    });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
 
 // Root & Health Check
 app.get('/', (req, res) => {
@@ -107,6 +173,15 @@ app.post('/api/products/seed', async (req, res) => {
   }
 });
 
+app.delete('/api/products/:id', async (req, res) => {
+  try {
+    await ProductModel.findOneAndDelete({ id: req.params.id });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 // Orders
 app.get('/api/orders', async (req, res) => {
   try {
@@ -121,6 +196,19 @@ app.post('/api/orders', async (req, res) => {
   try {
     const order = await OrderModel.create(req.body);
     res.status(201).json(order);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.patch('/api/orders/:id', async (req, res) => {
+  try {
+    const updated = await OrderModel.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: { status: req.body.status } },
+      { new: true }
+    ).lean();
+    res.json(updated);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -186,8 +274,9 @@ const PORT = process.env.PORT || 5000;
 
 mongoose
   .connect(process.env.MONGODB_URI)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB conectado com sucesso ao banco importadoradb!');
+    await seedDefaultAdmin();
     app.listen(PORT, () => {
       console.log(`API Solutions Importadora rodando em http://localhost:${PORT}`);
     });

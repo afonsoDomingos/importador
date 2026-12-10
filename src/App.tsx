@@ -46,6 +46,7 @@ import {
 } from './components/ToolsModals';
 import { Footer } from './components/Footer';
 import { DashboardView } from './components/DashboardView';
+import { AuthModal } from './components/AuthModal';
 
 export function App() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -61,7 +62,9 @@ export function App() {
 
   // User & Localization State
   const [isLoggedIn, setIsLoggedIn] = useState(true);
-  const [userName] = useState('Afonso');
+  const [userName, setUserName] = useState('Afonso');
+  const [userRole, setUserRole] = useState<'admin' | 'buyer'>('buyer');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<MozambiqueLocation>(MOZAMBIQUE_LOCATIONS[0]);
   const [currency, setCurrency] = useState<CurrencyCode>('MZN');
 
@@ -341,6 +344,20 @@ export function App() {
     }).catch(() => {});
   };
 
+  const handleUpdateOrderStatus = (orderId: string, status: Order['status']) => {
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    fetch(apiUrl(`/api/orders/${orderId}`), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    }).catch(() => {});
+  };
+
+  const handleDeleteProduct = (productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    fetch(apiUrl(`/api/products/${productId}`), { method: 'DELETE' }).catch(() => {});
+  };
+
   const unreadMessages = chats.reduce((acc, c) => acc + c.unread, 0);
 
   return (
@@ -371,8 +388,13 @@ export function App() {
         onChangeView={setActiveView}
         favoritesCount={favorites.length}
         userName={userName}
+        userRole={userRole}
         isLoggedIn={isLoggedIn}
-        onToggleAuth={() => setIsLoggedIn(!isLoggedIn)}
+        onToggleAuth={() => {
+          setIsLoggedIn(false);
+          setUserRole('buyer');
+        }}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
       />
 
       <main className="flex-1">
@@ -380,6 +402,7 @@ export function App() {
         {activeView === 'panel' ? (
           <DashboardView
             userName={userName}
+            userRole={userRole}
             isLoggedIn={isLoggedIn}
             selectedLocation={selectedLocation}
             currency={currency}
@@ -395,6 +418,8 @@ export function App() {
             onOpenMessages={() => setMessagesModalOpen(true)}
             onOpenFavorites={() => setActiveView('favorites')}
             onSelectProduct={setSelectedProduct}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onDeleteProduct={handleDeleteProduct}
           />
         ) : (
           <>
@@ -642,6 +667,19 @@ export function App() {
         open={sellModalOpen}
         onClose={() => setSellModalOpen(false)}
         onProductCreated={(newProd) => setProducts((prev) => [newProd, ...prev])}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthSuccess={(user) => {
+          setIsLoggedIn(true);
+          setUserName(user.name);
+          setUserRole(user.role);
+          if (user.role === 'admin') {
+            setActiveView('panel');
+          }
+        }}
       />
     </div>
   );
