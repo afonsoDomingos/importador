@@ -23,11 +23,25 @@ export const Footer: React.FC<FooterProps> = ({
             <p className="leading-relaxed text-slate-500">
               Solutions Importadora & Logistics Services — A maior plataforma B2B de importação, consolidação de cargas e desembaraço aduaneiro para Moçambique.
             </p>
-            <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
-              <MapPin className="w-4 h-4 text-[#0056d2]" /> Av. 25 de Setembro, Maputo
+            <div className="flex items-start gap-1.5 text-slate-700 font-semibold leading-snug">
+              <MapPin className="w-4 h-4 text-[#0056d2] shrink-0 mt-0.5" />
+              <span>Bairro da Coop, próximo à Praça da OMM, Rua D. 3.º edifício à direita, portão preto, n.º 26.</span>
             </div>
-            <div className="flex items-center gap-1.5 text-slate-700 font-semibold">
-              <PhoneCall className="w-4 h-4 text-[#0056d2]" /> +258 84 000 0000
+            <div className="space-y-1">
+              <a
+                href="https://wa.me/258879260334"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-slate-700 hover:text-[#0056d2] font-semibold"
+              >
+                <PhoneCall className="w-4 h-4 text-[#0056d2]" /> +258 87 926 0334 (WhatsApp)
+              </a>
+              <a
+                href="tel:+258848606641"
+                className="flex items-center gap-1.5 text-slate-700 hover:text-[#0056d2] font-semibold"
+              >
+                <PhoneCall className="w-4 h-4 text-[#0056d2]" /> +258 84 860 6641
+              </a>
             </div>
           </div>
 
@@ -72,8 +86,24 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         <div className="mt-10 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div>
-            © {new Date().getFullYear()} Solutions Importadora & Logistics Services, Lda. Todos os direitos reservados.
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            <span>
+              © {new Date().getFullYear()} Solutions Importadora & Logistics Services, Lda. Todos os direitos reservados.
+            </span>
+            <span className="hidden sm:inline text-slate-300">|</span>
+            <a
+              href="https://www.wehosthere.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-slate-600 hover:text-[#0056d2] font-semibold transition"
+            >
+              <span>Powered by WeHosThere</span>
+              <img
+                src="/wehosthere-logo.png"
+                alt="WeHosThere"
+                className="h-6 rounded-md bg-black px-1.5 py-0.5 object-contain"
+              />
+            </a>
           </div>
           <div className="flex items-center gap-3 font-semibold text-slate-600">
             <span className="px-2.5 py-1 rounded bg-slate-100">M-Pesa</span>
