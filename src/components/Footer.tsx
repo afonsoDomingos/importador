@@ -44,6 +44,25 @@ export const Footer: React.FC<FooterProps> = ({
               >
                 <PhoneCall className="w-4 h-4 text-[#0056d2]" /> +258 84 860 6641
               </a>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href="https://www.facebook.com/people/Solutions-Importadora-Mz/61578281615792/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0056d2] hover:underline font-semibold"
+                >
+                  Facebook
+                </a>
+                <span className="text-slate-300">·</span>
+                <a
+                  href="https://www.instagram.com/solutions.importadora.mz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0056d2] hover:underline font-semibold"
+                >
+                  Instagram
+                </a>
+              </div>
             </div>
           </div>
 

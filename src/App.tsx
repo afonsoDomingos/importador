@@ -53,6 +53,7 @@ export function App() {
   const [activeView, setActiveView] = useState<'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel' | 'about'>('home');
 
   // Filters
+  const [selectedRegion, setSelectedRegion] = useState<string>('ALL');
   const [onlyVerified, setOnlyVerified] = useState(false);
   const [onlyLowMoq, setOnlyLowMoq] = useState(false);
   const [onlyReadyMz, setOnlyReadyMz] = useState(false);
@@ -176,6 +177,10 @@ export function App() {
       list = list.filter((p) => p.category === selectedCategory);
     }
 
+    if (selectedRegion !== 'ALL') {
+      list = list.filter((p) => p.originCountry === selectedRegion);
+    }
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter(
@@ -200,6 +205,7 @@ export function App() {
     products,
     activeView,
     selectedCategory,
+    selectedRegion,
     searchQuery,
     onlyVerified,
     onlyLowMoq,
@@ -602,10 +608,30 @@ export function App() {
                     Stock MZ / Envio Rápido
                   </button>
 
-                  {(selectedCategory || searchQuery || onlyVerified || onlyLowMoq || onlyReadyMz) && (
+                  <select
+                    value={selectedRegion}
+                    onChange={(e) => setSelectedRegion(e.target.value)}
+                    aria-label="Filtrar por região de origem"
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border outline-none transition cursor-pointer ${
+                      selectedRegion !== 'ALL'
+                        ? 'bg-[#0056d2] text-white border-[#0056d2]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-[#0056d2]'
+                    }`}
+                  >
+                    <option value="ALL" className="bg-white text-slate-800">🌍 Todas as Regiões</option>
+                    <option value="CN" className="bg-white text-slate-800">🇨🇳 China (CN)</option>
+                    <option value="ZA" className="bg-white text-slate-800">🇿🇦 África do Sul / RSA (ZA)</option>
+                    <option value="PT" className="bg-white text-slate-800">🇵🇹 Portugal (PT)</option>
+                    <option value="AE" className="bg-white text-slate-800">🇦🇪 Dubai / EAU (AE)</option>
+                    <option value="MZ" className="bg-white text-slate-800">🇲🇿 Moçambique (MZ)</option>
+                    <option value="TR" className="bg-white text-slate-800">🇹🇷 Turquia (TR)</option>
+                  </select>
+
+                  {(selectedCategory || selectedRegion !== 'ALL' || searchQuery || onlyVerified || onlyLowMoq || onlyReadyMz) && (
                     <button
                       onClick={() => {
                         setSelectedCategory(null);
+                        setSelectedRegion('ALL');
                         setSearchQuery('');
                         setOnlyVerified(false);
                         setOnlyLowMoq(false);

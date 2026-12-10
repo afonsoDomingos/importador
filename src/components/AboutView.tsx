@@ -316,6 +316,22 @@ export const AboutView: React.FC<AboutViewProps> = ({
             <a href="tel:+258848606641" className="flex items-center gap-1.5 font-semibold hover:text-[#0056d2]">
               <PhoneCall className="w-4 h-4" /> Tel +258 84 860 6641
             </a>
+            <a
+              href="https://www.facebook.com/people/Solutions-Importadora-Mz/61578281615792/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#0056d2] hover:underline"
+            >
+              Facebook
+            </a>
+            <a
+              href="https://www.instagram.com/solutions.importadora.mz"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#0056d2] hover:underline"
+            >
+              Instagram
+            </a>
           </div>
           <div className="flex items-center gap-1.5">
             <MapPin className="w-4 h-4 text-[#0056d2]" />

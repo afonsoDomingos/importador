@@ -23,7 +23,7 @@ export interface Product {
   verified: boolean;
   supplierName: string;
   supplierYears: number;
-  originCountry: 'CN' | 'MZ' | 'ZA' | 'TR' | 'AE';
+  originCountry: 'CN' | 'MZ' | 'ZA' | 'PT' | 'TR' | 'AE';
   originCity: string;
   responseRate: number;
   rating: number;
