@@ -45,6 +45,7 @@ import {
   SellModal,
 } from './components/ToolsModals';
 import { Footer } from './components/Footer';
+import { DashboardView } from './components/DashboardView';
 
 export function App() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -375,67 +376,26 @@ export function App() {
       />
 
       <main className="flex-1">
-        {/* Meu Painel Solutions View */}
+        {/* Dashboard Completo Solutions Importadora */}
         {activeView === 'panel' ? (
-          <section className="max-w-[1440px] mx-auto px-4 lg:px-6 py-6 space-y-6">
-            <div className="bg-gradient-to-r from-[#0a2540] to-[#0056d2] rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-blue-200">
-                  Meu Painel Solutions Importadora
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
-                  Bem-vindo, {isLoggedIn ? userName : 'Visitante'}
-                </h1>
-                <p className="text-xs sm:text-sm text-blue-100 mt-1">
-                  Destino padrão: {selectedLocation.city} ({selectedLocation.port}) · Moeda: {currency}
-                </p>
-              </div>
-              <button
-                onClick={() => setActiveView('home')}
-                className="px-5 py-2.5 rounded-full bg-white text-[#0056d2] font-bold text-xs sm:text-sm hover:bg-blue-50 transition cursor-pointer w-fit"
-              >
-                Voltar ao Catálogo
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div
-                onClick={() => setOrdersModalOpen(true)}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0056d2] cursor-pointer transition"
-              >
-                <Package className="w-6 h-6 text-[#0056d2] mb-2" />
-                <div className="text-2xl font-extrabold text-slate-900">{orders.length}</div>
-                <div className="text-xs font-semibold text-slate-600">Pedidos & Contentores Ativos</div>
-              </div>
-
-              <div
-                onClick={() => setRfqModalOpen(true)}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0056d2] cursor-pointer transition"
-              >
-                <ClipboardList className="w-6 h-6 text-[#0056d2] mb-2" />
-                <div className="text-2xl font-extrabold text-slate-900">{rfqs.length}</div>
-                <div className="text-xs font-semibold text-slate-600">Solicitações de Cotação (RFQ)</div>
-              </div>
-
-              <div
-                onClick={() => setMessagesModalOpen(true)}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0056d2] cursor-pointer transition"
-              >
-                <MessageSquare className="w-6 h-6 text-[#0056d2] mb-2" />
-                <div className="text-2xl font-extrabold text-slate-900">{chats.length}</div>
-                <div className="text-xs font-semibold text-slate-600">Conversas com Fábricas</div>
-              </div>
-
-              <div
-                onClick={() => setActiveView('favorites')}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0056d2] cursor-pointer transition"
-              >
-                <Heart className="w-6 h-6 text-rose-500 mb-2" />
-                <div className="text-2xl font-extrabold text-slate-900">{favorites.length}</div>
-                <div className="text-xs font-semibold text-slate-600">Produtos Favoritos</div>
-              </div>
-            </div>
-          </section>
+          <DashboardView
+            userName={userName}
+            isLoggedIn={isLoggedIn}
+            selectedLocation={selectedLocation}
+            currency={currency}
+            orders={orders}
+            rfqs={rfqs}
+            products={products}
+            favoritesCount={favorites.length}
+            chatsCount={chats.length}
+            onBackToCatalog={() => setActiveView('home')}
+            onOpenRfq={() => setRfqModalOpen(true)}
+            onOpenLogistics={() => setLogisticsModalOpen(true)}
+            onOpenSell={() => setSellModalOpen(true)}
+            onOpenMessages={() => setMessagesModalOpen(true)}
+            onOpenFavorites={() => setActiveView('favorites')}
+            onSelectProduct={setSelectedProduct}
+          />
         ) : (
           <>
             {/* Homepage Hero */}

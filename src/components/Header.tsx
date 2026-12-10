@@ -527,8 +527,13 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Right Links */}
           <div className="hidden lg:flex items-center gap-5 text-xs text-slate-600 shrink-0">
-            <button onClick={() => onChangeView('panel')} className="hover:text-[#0056d2] cursor-pointer">
-              Sobre a Solutions
+            <button
+              onClick={() => onChangeView('panel')}
+              className={`font-semibold cursor-pointer ${
+                activeView === 'panel' ? 'text-[#0056d2] underline underline-offset-4' : 'hover:text-[#0056d2]'
+              }`}
+            >
+              Dashboard
             </button>
             <button onClick={onOpenRfq} className="hover:text-[#0056d2] font-medium text-[#0056d2] cursor-pointer">
               Solicitar Cotação (RFQ)
