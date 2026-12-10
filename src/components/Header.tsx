@@ -165,9 +165,9 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left"
           >
             <img
-              src="/logo.svg"
+              src="/simbolo-importadora.png"
               alt="Solutions Importadora"
-              className="w-10 h-10 rounded-xl shadow-md group-hover:scale-105 transition shrink-0"
+              className="w-10 h-10 rounded-xl object-contain shadow-sm group-hover:scale-105 transition shrink-0 bg-white"
             />
             <div className="leading-tight">
               <div className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0056d2]">
