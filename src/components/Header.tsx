@@ -502,27 +502,26 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
 
-        {/* Sub-Navigation Bar (Matching Screenshot 1 & 5) */}
-        <div className="flex items-center justify-between gap-4 mt-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm">
-          <div className="flex items-center gap-5 overflow-x-auto no-scrollbar py-1">
+        {/* Sub-Navigation Bar (Aligned, uniform font & size) */}
+        <div className="flex items-center justify-between gap-4 mt-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm font-medium">
+          <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
             {/* Todas as categorias (Hover + Click) */}
-            <div className="relative">
-              <button
-                onMouseEnter={() => {
-                  setShowCategoriesMega(true);
-                  setShowVerifiedMega(false);
-                  setShowAboutMega(false);
-                }}
-                onClick={() => {
-                  setShowCategoriesMega(!showCategoriesMega);
-                  setShowVerifiedMega(false);
-                  setShowAboutMega(false);
-                }}
-                className="flex items-center gap-1.5 font-semibold text-slate-800 hover:text-[#0056d2] whitespace-nowrap cursor-pointer"
-              >
-                <Menu className="w-4 h-4" /> Todas as categorias
-              </button>
-            </div>
+            <button
+              onMouseEnter={() => {
+                setShowCategoriesMega(true);
+                setShowVerifiedMega(false);
+                setShowAboutMega(false);
+              }}
+              onClick={() => {
+                setShowCategoriesMega(!showCategoriesMega);
+                setShowVerifiedMega(false);
+                setShowAboutMega(false);
+              }}
+              className="inline-flex items-center gap-1.5 h-8 border-b-2 border-transparent text-slate-700 hover:text-[#0056d2] whitespace-nowrap transition cursor-pointer"
+            >
+              <Menu className="w-4 h-4 shrink-0" />
+              <span>Todas as categorias</span>
+            </button>
 
             {/* Fabricantes verificados (Hover + Click) */}
             <button
@@ -536,7 +535,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setShowCategoriesMega(false);
                 setShowAboutMega(false);
               }}
-              className={`font-semibold whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
+              className={`inline-flex items-center h-8 whitespace-nowrap border-b-2 transition cursor-pointer ${
                 activeView === 'verified' || showVerifiedMega
                   ? 'text-[#0056d2] border-[#0056d2]'
                   : 'text-slate-700 border-transparent hover:text-[#0056d2]'
@@ -558,7 +557,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setShowAboutMega(false);
                 onChangeView('dropshipping');
               }}
-              className={`font-medium whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
+              className={`inline-flex items-center h-8 whitespace-nowrap border-b-2 transition cursor-pointer ${
                 activeView === 'dropshipping'
                   ? 'text-[#0056d2] border-[#0056d2]'
                   : 'text-slate-700 border-transparent hover:text-[#0056d2]'
@@ -578,9 +577,10 @@ export const Header: React.FC<HeaderProps> = ({
                 setShowVerifiedMega(false);
                 onOpenLogisticsCalc();
               }}
-              className="font-medium text-slate-700 hover:text-[#0056d2] whitespace-nowrap flex items-center gap-1 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-8 border-b-2 border-transparent text-slate-700 hover:text-[#0056d2] whitespace-nowrap transition cursor-pointer"
             >
-              <Truck className="w-3.5 h-3.5 text-[#0056d2]" /> Simulador Frete & Alfândega MZ
+              <Truck className="w-4 h-4 text-[#0056d2] shrink-0" />
+              <span>Simulador Frete & Alfândega MZ</span>
             </button>
 
             {/* Sobre Nós (Hover Mega-Panel + Click) */}
@@ -596,7 +596,7 @@ export const Header: React.FC<HeaderProps> = ({
                 setShowAboutMega(false);
                 onChangeView('about');
               }}
-              className={`font-semibold whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
+              className={`inline-flex items-center h-8 whitespace-nowrap border-b-2 transition cursor-pointer ${
                 activeView === 'about' || showAboutMega
                   ? 'text-[#0056d2] border-[#0056d2]'
                   : 'text-slate-700 border-transparent hover:text-[#0056d2]'
@@ -607,19 +607,27 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Right Links */}
-          <div className="hidden lg:flex items-center gap-5 text-xs text-slate-600 shrink-0">
+          <div className="hidden lg:flex items-center gap-6 shrink-0">
             <button
               onClick={() => onChangeView('panel')}
-              className={`font-semibold cursor-pointer ${
-                activeView === 'panel' ? 'text-[#0056d2] underline underline-offset-4' : 'hover:text-[#0056d2]'
+              className={`inline-flex items-center h-8 border-b-2 whitespace-nowrap transition cursor-pointer ${
+                activeView === 'panel'
+                  ? 'text-[#0056d2] border-[#0056d2]'
+                  : 'text-slate-700 border-transparent hover:text-[#0056d2]'
               }`}
             >
               Dashboard
             </button>
-            <button onClick={onOpenRfq} className="hover:text-[#0056d2] font-medium text-[#0056d2] cursor-pointer">
+            <button
+              onClick={onOpenRfq}
+              className="inline-flex items-center h-8 border-b-2 border-transparent text-slate-700 hover:text-[#0056d2] whitespace-nowrap transition cursor-pointer"
+            >
               Solicitar Cotação (RFQ)
             </button>
-            <button onClick={onOpenSellModal} className="hover:text-[#0056d2] cursor-pointer">
+            <button
+              onClick={onOpenSellModal}
+              className="inline-flex items-center h-8 border-b-2 border-transparent text-slate-700 hover:text-[#0056d2] whitespace-nowrap transition cursor-pointer"
+            >
               Venda na plataforma
             </button>
           </div>
