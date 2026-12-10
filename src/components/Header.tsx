@@ -96,6 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showVerifiedMega, setShowVerifiedMega] = useState(false);
   const [showCategoriesMega, setShowCategoriesMega] = useState(false);
+  const [showAboutMega, setShowAboutMega] = useState(false);
   const [promoVisible, setPromoVisible] = useState(true);
 
   const searchRef = useRef<HTMLDivElement>(null);
@@ -125,7 +126,14 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-white shadow-sm">
+    <header
+      onMouseLeave={() => {
+        setShowCategoriesMega(false);
+        setShowVerifiedMega(false);
+        setShowAboutMega(false);
+      }}
+      className="sticky top-0 z-40 bg-white shadow-sm"
+    >
       {/* Top Promo Banner (Blue Theme) */}
       {promoVisible && (
         <div className="bg-gradient-to-r from-[#002d7a] via-[#0056d2] to-[#0077ff] text-white text-xs sm:text-sm py-2 px-4 relative">
@@ -320,8 +328,13 @@ export const Header: React.FC<HeaderProps> = ({
               <ClipboardList className="w-5 h-5" />
             </button>
 
-            {/* User Account Dropdown (Matching Screenshot 2) */}
-            <div className="relative" ref={userMenuRef}>
+            {/* User Account Dropdown (Matching Screenshot 2 - Hover + Click) */}
+            <div
+              className="relative"
+              ref={userMenuRef}
+              onMouseEnter={() => setShowUserMenu(true)}
+              onMouseLeave={() => setShowUserMenu(false)}
+            >
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center gap-1.5 p-2 rounded-full hover:bg-blue-50 hover:text-[#0056d2] transition cursor-pointer"
@@ -492,12 +505,18 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Sub-Navigation Bar (Matching Screenshot 1 & 5) */}
         <div className="flex items-center justify-between gap-4 mt-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm">
           <div className="flex items-center gap-5 overflow-x-auto no-scrollbar py-1">
-            {/* Todas as categorias */}
+            {/* Todas as categorias (Hover + Click) */}
             <div className="relative">
               <button
+                onMouseEnter={() => {
+                  setShowCategoriesMega(true);
+                  setShowVerifiedMega(false);
+                  setShowAboutMega(false);
+                }}
                 onClick={() => {
                   setShowCategoriesMega(!showCategoriesMega);
                   setShowVerifiedMega(false);
+                  setShowAboutMega(false);
                 }}
                 className="flex items-center gap-1.5 font-semibold text-slate-800 hover:text-[#0056d2] whitespace-nowrap cursor-pointer"
               >
@@ -505,11 +524,17 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
 
-            {/* Fabricantes verificados */}
+            {/* Fabricantes verificados (Hover + Click) */}
             <button
+              onMouseEnter={() => {
+                setShowVerifiedMega(true);
+                setShowCategoriesMega(false);
+                setShowAboutMega(false);
+              }}
               onClick={() => {
                 setShowVerifiedMega(!showVerifiedMega);
                 setShowCategoriesMega(false);
+                setShowAboutMega(false);
               }}
               className={`font-semibold whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
                 activeView === 'verified' || showVerifiedMega
@@ -522,9 +547,15 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Dropshipping */}
             <button
+              onMouseEnter={() => {
+                setShowCategoriesMega(false);
+                setShowVerifiedMega(false);
+                setShowAboutMega(false);
+              }}
               onClick={() => {
                 setShowVerifiedMega(false);
                 setShowCategoriesMega(false);
+                setShowAboutMega(false);
                 onChangeView('dropshipping');
               }}
               className={`font-medium whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
@@ -538,6 +569,11 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Calculadora de Frete MZ */}
             <button
+              onMouseEnter={() => {
+                setShowCategoriesMega(false);
+                setShowVerifiedMega(false);
+                setShowAboutMega(false);
+              }}
               onClick={() => {
                 setShowVerifiedMega(false);
                 onOpenLogisticsCalc();
@@ -547,15 +583,21 @@ export const Header: React.FC<HeaderProps> = ({
               <Truck className="w-3.5 h-3.5 text-[#0056d2]" /> Simulador Frete & Alfândega MZ
             </button>
 
-            {/* Sobre Nós */}
+            {/* Sobre Nós (Hover Mega-Panel + Click) */}
             <button
+              onMouseEnter={() => {
+                setShowAboutMega(true);
+                setShowCategoriesMega(false);
+                setShowVerifiedMega(false);
+              }}
               onClick={() => {
                 setShowVerifiedMega(false);
                 setShowCategoriesMega(false);
+                setShowAboutMega(false);
                 onChangeView('about');
               }}
               className={`font-semibold whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
-                activeView === 'about'
+                activeView === 'about' || showAboutMega
                   ? 'text-[#0056d2] border-[#0056d2]'
                   : 'text-slate-700 border-transparent hover:text-[#0056d2]'
               }`}
@@ -869,6 +911,138 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 Fechar painel
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mega Dropdown: Sobre a Solutions Importadora (Matching Reference Screenshot) */}
+      {showAboutMega && (
+        <div className="border-t border-slate-200 bg-white shadow-2xl">
+          <div className="max-w-[1440px] mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* 3 Visual Story Cards */}
+            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div
+                onClick={() => {
+                  onChangeView('about');
+                  setShowAboutMega(false);
+                }}
+                className="group cursor-pointer"
+              >
+                <div className="h-32 rounded-2xl overflow-hidden bg-slate-100 mb-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=500&q=80"
+                    alt="Por que escolher a Solutions"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <h4 className="font-bold text-sm text-slate-900 group-hover:text-[#0056d2] transition">
+                  Por que escolher a Solutions
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Importadores em Moçambique compram direto de fábricas verificadas com gestão completa até à entrega.
+                </p>
+              </div>
+
+              <div
+                onClick={() => {
+                  onChangeView('about');
+                  setShowAboutMega(false);
+                }}
+                className="group cursor-pointer"
+              >
+                <div className="h-32 rounded-2xl overflow-hidden bg-slate-100 mb-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=500&q=80"
+                    alt="Proteção do pedido"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <h4 className="font-bold text-sm text-slate-900 group-hover:text-[#0056d2] transition">
+                  Proteção do pedido
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Pagamentos seguros via M-Pesa, e-Mola, BIM/BCI ou Stripe, entrega garantida e proteção pós-venda.
+                </p>
+              </div>
+
+              <div
+                onClick={() => {
+                  onOpenLogisticsCalc();
+                  setShowAboutMega(false);
+                }}
+                className="group cursor-pointer"
+              >
+                <div className="h-32 rounded-2xl overflow-hidden bg-slate-100 mb-3">
+                  <img
+                    src="https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=500&q=80"
+                    alt="Logística China para Moçambique"
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <h4 className="font-bold text-sm text-slate-900 group-hover:text-[#0056d2] transition">
+                  Consolidação & Alfândega MZ
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  Contentores para Maputo, Beira e Nacala, frete aéreo express e desembaraço aduaneiro incluído.
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column: Baixe o aplicativo + QR + Badges */}
+            <div className="lg:col-span-4 lg:border-l lg:border-slate-200 lg:pl-6 space-y-3">
+              <h4 className="font-extrabold text-sm text-slate-900">
+                Baixe o aplicativo da Solutions
+              </h4>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Descubra produtos, fale com fornecedores, gerencie pedidos e efetue pagamentos em qualquer hora e lugar.
+              </p>
+
+              <div className="flex items-center gap-4 pt-1">
+                {/* Crisp QR Code SVG */}
+                <div className="w-20 h-20 p-1.5 rounded-xl border border-slate-200 bg-white shrink-0">
+                  <svg viewBox="0 0 36 36" className="w-full h-full text-slate-900" fill="currentColor">
+                    <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm10-22h2v4h-2V6zm4 0h2v2h-2V6zm-4 6h4v2h-4v-2zm2 4h2v2h-2v-2zm-4 2h2v4h-2v-4zm6 0h4v2h-4v-2zm-10 2h2v2h-2v-2zm2 2h4v2h-4v-2zm12 0h2v4h-2v-4zm4 0h4v2h-4v-2zm-2 4h2v4h-2v-4zm4 2h4v2h-4v-2zm-12 2h2v4h-2v-4zm4 0h4v2h-4v-2zm-8 4h2v4h-2v-4zm10 0h2v4h-2v-4zm4 2h4v2h-4v-2z" />
+                  </svg>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={() => {
+                      onChangeView('about');
+                      setShowAboutMega(false);
+                    }}
+                    className="bg-black hover:bg-slate-900 text-white rounded-lg px-3 py-1.5 flex items-center gap-2 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0">
+                      <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.41-1.13V2.944c0-.43.153-.83.41-1.13z" />
+                      <path fill="#34A853" d="M17.248 8.545L13.793 12l3.455 3.455 3.902-2.218c.688-.391.688-1.083 0-1.474l-3.902-2.218z" />
+                      <path fill="#FBBC05" d="M3.61 22.186L13.793 12l3.455 3.455-12.567 7.145c-.433.246-.834.162-1.071-.414z" />
+                      <path fill="#EA4335" d="M17.248 8.545L4.681 1.4c-.433-.246-.834-.162-1.071.414L13.793 12l3.455-3.455z" />
+                    </svg>
+                    <div className="text-left leading-none">
+                      <div className="text-[8px] text-slate-300 uppercase">Get it on</div>
+                      <div className="text-xs font-bold">Google Play</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      onChangeView('about');
+                      setShowAboutMega(false);
+                    }}
+                    className="bg-black hover:bg-slate-900 text-white rounded-lg px-3 py-1.5 flex items-center gap-2 cursor-pointer"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0">
+                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3" />
+                    </svg>
+                    <div className="text-left leading-none">
+                      <div className="text-[8px] text-slate-300">Download on the</div>
+                      <div className="text-xs font-bold">App Store</div>
+                    </div>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
