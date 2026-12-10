@@ -45,6 +45,7 @@ const productSchema = new mongoose.Schema(
 const orderSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, unique: true },
+    userEmail: { type: String, default: '', lowercase: true, trim: true },
     date: { type: String, required: true },
     items: [
       {
@@ -67,6 +68,7 @@ const orderSchema = new mongoose.Schema(
 const rfqSchema = new mongoose.Schema(
   {
     id: { type: String, required: true, unique: true },
+    userEmail: { type: String, default: '', lowercase: true, trim: true },
     productName: { type: String, required: true },
     category: String,
     quantity: Number,

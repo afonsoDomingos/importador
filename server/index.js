@@ -198,7 +198,10 @@ app.delete('/api/products/:id', async (req, res) => {
 // Orders
 app.get('/api/orders', async (req, res) => {
   try {
-    const orders = await OrderModel.find().sort({ createdAt: -1 }).lean();
+    const filter = req.query.email
+      ? { userEmail: String(req.query.email).toLowerCase().trim() }
+      : {};
+    const orders = await OrderModel.find(filter).sort({ createdAt: -1 }).lean();
     res.json(orders);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -239,7 +242,10 @@ app.delete('/api/orders/:id', async (req, res) => {
 // RFQs
 app.get('/api/rfqs', async (req, res) => {
   try {
-    const rfqs = await RfqModel.find().sort({ createdAt: -1 }).lean();
+    const filter = req.query.email
+      ? { userEmail: String(req.query.email).toLowerCase().trim() }
+      : {};
+    const rfqs = await RfqModel.find(filter).sort({ createdAt: -1 }).lean();
     res.json(
       rfqs.map((r) => ({
         ...r,

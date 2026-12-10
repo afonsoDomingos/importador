@@ -70,6 +70,7 @@ export function App() {
   });
   const [isLoggedIn, setIsLoggedIn] = useState(Boolean(savedUser));
   const [userName, setUserName] = useState(savedUser?.name || '');
+  const [userEmail, setUserEmail] = useState(savedUser?.email || '');
   const [userRole, setUserRole] = useState<'admin' | 'buyer'>(savedUser?.role || 'buyer');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<MozambiqueLocation>(MOZAMBIQUE_LOCATIONS[0]);
@@ -88,12 +89,17 @@ export function App() {
   useEffect(() => {
     const syncFromDb = async () => {
       try {
+        const emailQuery =
+          isLoggedIn && userRole !== 'admin' && userEmail
+            ? `?email=${encodeURIComponent(userEmail)}`
+            : '';
+
         const [prodRes, ordRes, rfqRes, chatRes, userRes] = await Promise.all([
           fetch(apiUrl('/api/products')),
-          fetch(apiUrl('/api/orders')),
-          fetch(apiUrl('/api/rfqs')),
-          fetch(apiUrl('/api/chats')),
-          fetch(apiUrl('/api/users')),
+          isLoggedIn ? fetch(apiUrl(`/api/orders${emailQuery}`)) : Promise.resolve(null),
+          isLoggedIn ? fetch(apiUrl(`/api/rfqs${emailQuery}`)) : Promise.resolve(null),
+          isLoggedIn ? fetch(apiUrl('/api/chats')) : Promise.resolve(null),
+          isLoggedIn && userRole === 'admin' ? fetch(apiUrl('/api/users')) : Promise.resolve(null),
         ]);
         if (prodRes.ok) {
           const dbProds = await prodRes.json();
@@ -111,22 +117,22 @@ export function App() {
             }
           }
         }
-        if (ordRes.ok) {
+        if (ordRes && ordRes.ok) {
           const dbOrders = await ordRes.json();
           if (Array.isArray(dbOrders)) setOrders(dbOrders);
         }
-        if (rfqRes.ok) {
+        if (rfqRes && rfqRes.ok) {
           const dbRfqs = await rfqRes.json();
           if (Array.isArray(dbRfqs)) setRfqs(dbRfqs);
         }
-        if (chatRes.ok) {
+        if (chatRes && chatRes.ok) {
           const dbChats = await chatRes.json();
           if (Array.isArray(dbChats)) {
             setChats(dbChats);
             if (dbChats.length > 0) setActiveThreadId(dbChats[0].id);
           }
         }
-        if (userRes.ok) {
+        if (userRes && userRes.ok) {
           const dbUsers = await userRes.json();
           if (Array.isArray(dbUsers)) setUsers(dbUsers);
         }
@@ -135,7 +141,7 @@ export function App() {
       }
     };
     syncFromDb();
-  }, []);
+  }, [isLoggedIn, userEmail, userRole]);
 
   // Modals State
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -277,7 +283,7 @@ export function App() {
     fetch(apiUrl('/api/orders'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newOrder),
+      body: JSON.stringify({ ...newOrder, userEmail }),
     }).catch(() => {});
   };
 
@@ -373,7 +379,7 @@ export function App() {
     fetch(apiUrl('/api/rfqs'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newRfq),
+      body: JSON.stringify({ ...newRfq, userEmail }),
     }).catch(() => {});
   };
 
@@ -485,7 +491,11 @@ export function App() {
           localStorage.removeItem('solutions_user');
           setIsLoggedIn(false);
           setUserName('');
+          setUserEmail('');
           setUserRole('buyer');
+          setOrders([]);
+          setRfqs([]);
+          setUsers([]);
         }}
         onOpenAuthModal={() => setAuthModalOpen(true)}
       />
@@ -802,6 +812,7 @@ export function App() {
           localStorage.setItem('solutions_user', JSON.stringify(user));
           setIsLoggedIn(true);
           setUserName(user.name);
+          setUserEmail(user.email);
           setUserRole(user.role);
           if (user.role === 'admin') {
             setActiveView('panel');
