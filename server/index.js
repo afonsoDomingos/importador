@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import dns from 'dns';
 import crypto from 'crypto';
 import multer from 'multer';
+import Stripe from 'stripe';
 import { v2 as cloudinary } from 'cloudinary';
 import { ProductModel, OrderModel, RfqModel, ChatModel, UserModel } from './models.js';
 
@@ -40,6 +41,7 @@ cloudinary.config({
 });
 
 const upload = multer({ storage: multer.memoryStorage() });
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -236,6 +238,108 @@ app.delete('/api/orders/:id', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// Stripe Checkout Session
+app.post('/api/payments/stripe/create-checkout-session', async (req, res) => {
+  try {
+    if (!stripe) {
+      return res.status(400).json({
+        error: 'STRIPE_SECRET_KEY não configurada no servidor (Render / .env).',
+      });
+    }
+    const { items, freightMzn, userEmail, port, eta, originUrl } = req.body;
+    const orderId = `SOL-MZ-${Math.floor(10000 + Math.random() * 89999)}`;
+    const MZN_PER_USD = 63.9;
+
+    const lineItems = (items || []).map((item) => ({
+      price_data: {
+        currency: 'usd',
+        product_data: {
+          name: String(item.title).slice(0, 120),
+          images: item.image ? [item.image] : [],
+        },
+        unit_amount: Math.max(50, Math.round((Number(item.unitPriceMzn) / MZN_PER_USD) * 100)),
+      },
+      quantity: Number(item.qty) || 1,
+    }));
+
+    if (Number(freightMzn) > 0) {
+      lineItems.push({
+        price_data: {
+          currency: 'usd',
+          product_data: {
+            name: `Frete & Consolidação (${port || 'Porto de Maputo'})`,
+          },
+          unit_amount: Math.max(50, Math.round((Number(freightMzn) / MZN_PER_USD) * 100)),
+        },
+        quantity: 1,
+      });
+    }
+
+    const baseRedirect = originUrl || process.env.FRONTEND_URL || 'http://localhost:5173';
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      customer_email: userEmail || undefined,
+      line_items: lineItems,
+      success_url: `${baseRedirect}/?stripe_status=success&order_id=${orderId}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseRedirect}/?stripe_status=cancelled`,
+      metadata: { orderId },
+    });
+
+    const totalMzn =
+      (items || []).reduce((acc, i) => acc + Number(i.unitPriceMzn) * Number(i.qty), 0) +
+      Number(freightMzn || 0);
+
+    await OrderModel.create({
+      id: orderId,
+      userEmail: userEmail || '',
+      date: new Date().toLocaleDateString('pt-MZ'),
+      items: (items || []).map((i) => ({
+        title: i.title,
+        qty: i.qty,
+        priceMzn: i.unitPriceMzn,
+        image: i.image,
+      })),
+      totalMzn,
+      status: 'Aguardando Pagamento',
+      paymentMethod: 'Cartão Visa / Mastercard (Stripe)',
+      paymentStatus: 'Aguardando Confirmação',
+      stripeSessionId: session.id,
+      trackingCode: `SOL-${Math.floor(100000 + Math.random() * 899999)}`,
+      port: port || 'Porto de Maputo',
+      eta: eta || '28-35 dias',
+    });
+
+    res.json({ url: session.url, orderId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/payments/stripe/confirm', async (req, res) => {
+  try {
+    const { orderId, sessionId } = req.body;
+    if (stripe && sessionId) {
+      const session = await stripe.checkout.sessions.retrieve(sessionId);
+      if (session.payment_status === 'paid') {
+        const updated = await OrderModel.findOneAndUpdate(
+          { id: orderId },
+          {
+            $set: {
+              paymentStatus: 'Pago (Stripe)',
+              status: 'Em Trânsito Marítimo',
+            },
+          },
+          { new: true }
+        ).lean();
+        return res.json({ paid: true, order: updated });
+      }
+    }
+    res.json({ paid: false });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

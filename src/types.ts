@@ -81,11 +81,14 @@ export interface RfqRequest {
 
 export interface Order {
   id: string;
+  userEmail?: string;
   date: string;
   items: { title: string; qty: number; priceMzn: number; image: string }[];
   totalMzn: number;
   status: 'Em Trânsito Marítimo' | 'Desembaraço Aduaneiro (Maputo)' | 'Pronto para Levantamento' | 'Entregue' | 'Aguardando Pagamento';
   paymentMethod: string;
+  paymentStatus?: 'Pago (Stripe)' | 'Pago (M-Pesa/e-Mola)' | 'Aguardando Confirmação' | 'Reembolsado';
+  stripeSessionId?: string;
   trackingCode: string;
   port: string;
   eta: string;

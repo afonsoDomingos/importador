@@ -55,7 +55,7 @@ interface DashboardViewProps {
   onOpenMessages: () => void;
   onOpenFavorites: () => void;
   onSelectProduct: (p: Product) => void;
-  onUpdateOrderStatus: (orderId: string, status: Order['status']) => void;
+  onUpdateOrder: (orderId: string, patch: Partial<Order>) => void;
   onDeleteOrder: (orderId: string) => void;
   onUpdateProduct: (productId: string, patch: Partial<Product>) => void;
   onDeleteProduct: (productId: string) => void;
@@ -87,7 +87,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenMessages,
   onOpenFavorites,
   onSelectProduct,
-  onUpdateOrderStatus,
+  onUpdateOrder,
   onDeleteOrder,
   onUpdateProduct,
   onDeleteProduct,
@@ -98,6 +98,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onDeleteUser,
 }) => {
   const [tab, setTab] = useState<DashTab>('overview');
+  const [orderFilter, setOrderFilter] = useState<string>('ALL');
+  const [orderSearch, setOrderSearch] = useState<string>('');
+  const paidSalesMzn = orders
+    .filter((o) => o.paymentStatus?.startsWith('Pago') || o.status === 'Entregue')
+    .reduce((acc, o) => acc + o.totalMzn, 0);
+  const filteredOrders = orders.filter((o) => {
+    const matchStatus = orderFilter === 'ALL' || o.status === orderFilter;
+    const q = orderSearch.toLowerCase();
+    const matchQ =
+      !q ||
+      o.id.toLowerCase().includes(q) ||
+      (o.userEmail || '').toLowerCase().includes(q) ||
+      o.trackingCode.toLowerCase().includes(q);
+    return matchStatus && matchQ;
+  });
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editPrice, setEditPrice] = useState(0);
@@ -374,37 +389,93 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {tab === 'orders' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 overflow-x-auto">
-          <h3 className="font-extrabold text-base text-slate-900 mb-4">
-            Todos os Pedidos & Contentores
-          </h3>
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-extrabold text-base text-slate-900">
+                Controlo de Vendas, Pedidos & Contentores
+              </h3>
+              <p className="text-xs text-slate-500">
+                Vendas confirmadas: <strong className="text-emerald-600">{formatPrice(paidSalesMzn, currency)}</strong> · Total geral: <strong>{formatPrice(totalSpentMzn, currency)}</strong>
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                value={orderSearch}
+                onChange={(e) => setOrderSearch(e.target.value)}
+                placeholder="Pesquisar pedido, email ou rastreio..."
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#0056d2]"
+              />
+              <select
+                value={orderFilter}
+                onChange={(e) => setOrderFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+              >
+                <option value="ALL">Todos os Estados</option>
+                <option value="Aguardando Pagamento">Aguardando Pagamento</option>
+                <option value="Em Trânsito Marítimo">Em Trânsito Marítimo</option>
+                <option value="Desembaraço Aduaneiro (Maputo)">Desembaraço Aduaneiro</option>
+                <option value="Pronto para Levantamento">Pronto para Levantamento</option>
+                <option value="Entregue">Entregue</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="text-slate-500 border-b border-slate-200">
               <tr>
-                <th className="pb-3 font-bold">Pedido</th>
+                <th className="pb-3 font-bold">Pedido / Cliente</th>
                 <th className="pb-3 font-bold">Mercadoria</th>
                 <th className="pb-3 font-bold">Porto / Rastreio</th>
                 <th className="pb-3 font-bold">Pagamento</th>
-                <th className="pb-3 font-bold">Estado</th>
+                <th className="pb-3 font-bold">Estado Logístico</th>
                 <th className="pb-3 font-bold text-right">Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {orders.map((ord) => (
+              {filteredOrders.map((ord) => (
                 <tr key={ord.id} className="hover:bg-slate-50">
-                  <td className="py-3 font-bold text-slate-900">{ord.id}</td>
+                  <td className="py-3">
+                    <div className="font-bold text-slate-900">{ord.id}</div>
+                    {ord.userEmail && (
+                      <div className="text-[11px] text-slate-500">{ord.userEmail}</div>
+                    )}
+                  </td>
                   <td className="py-3 max-w-xs truncate">{ord.items[0]?.title}</td>
                   <td className="py-3">
                     <div className="font-semibold">{ord.port}</div>
                     <div className="text-[11px] text-slate-500">{ord.trackingCode}</div>
                   </td>
-                  <td className="py-3 text-slate-600">{ord.paymentMethod}</td>
+                  <td className="py-3">
+                    <div className="text-slate-700 font-medium">{ord.paymentMethod}</div>
+                    {userRole === 'admin' ? (
+                      <select
+                        value={ord.paymentStatus || 'Aguardando Confirmação'}
+                        onChange={(e) =>
+                          onUpdateOrder(ord.id, {
+                            paymentStatus: e.target.value as Order['paymentStatus'],
+                          })
+                        }
+                        className="mt-1 px-2 py-0.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-[10px] outline-none"
+                      >
+                        <option value="Pago (Stripe)">Pago (Stripe)</option>
+                        <option value="Pago (M-Pesa/e-Mola)">Pago (M-Pesa/e-Mola)</option>
+                        <option value="Aguardando Confirmação">Aguardando Confirmação</option>
+                        <option value="Reembolsado">Reembolsado</option>
+                      </select>
+                    ) : (
+                      <span className="inline-block mt-0.5 text-[10px] font-bold text-emerald-700">
+                        {ord.paymentStatus || 'Aguardando Confirmação'}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-3">
                     {userRole === 'admin' ? (
                       <select
                         value={ord.status}
                         onChange={(e) =>
-                          onUpdateOrderStatus(ord.id, e.target.value as Order['status'])
+                          onUpdateOrder(ord.id, { status: e.target.value as Order['status'] })
                         }
                         className="px-2.5 py-1 rounded-xl border border-blue-200 bg-blue-50 text-[#0056d2] font-bold text-[11px] outline-none"
                       >
@@ -438,6 +509,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

@@ -88,6 +88,31 @@ export function App() {
   const [activeThreadId, setActiveThreadId] = useState<string>('');
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('stripe_status') === 'success') {
+      const orderId = params.get('order_id');
+      const sessionId = params.get('session_id');
+      if (orderId && sessionId) {
+        fetch(apiUrl('/api/payments/stripe/confirm'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, sessionId }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.paid && data.order) {
+              setOrders((prev) => [data.order, ...prev.filter((o) => o.id !== data.order.id)]);
+              setCart([]);
+              setOrdersModalOpen(true);
+            }
+          })
+          .catch(() => {});
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     const minDelay = new Promise((resolve) => setTimeout(resolve, 550));
     const syncFromDb = async () => {
@@ -166,6 +191,31 @@ export function App() {
   const [sellModalOpen, setSellModalOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<Event & { prompt?: () => Promise<void> } | null>(null);
   const [showInstallBanner, setShowInstallBanner] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('stripe_status') === 'success') {
+      const orderId = params.get('order_id');
+      const sessionId = params.get('session_id');
+      if (orderId && sessionId) {
+        fetch(apiUrl('/api/payments/stripe/confirm'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId, sessionId }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.paid && data.order) {
+              setOrders((prev) => [data.order, ...prev.filter((o) => o.id !== data.order.id)]);
+              setCart([]);
+              setOrdersModalOpen(true);
+            }
+          })
+          .catch(() => {});
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -392,12 +442,12 @@ export function App() {
     }).catch(() => {});
   };
 
-  const handleUpdateOrderStatus = (orderId: string, status: Order['status']) => {
-    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+  const handleUpdateOrder = (orderId: string, patch: Partial<Order>) => {
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o)));
     fetch(apiUrl(`/api/orders/${orderId}`), {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(patch),
     }).catch(() => {});
   };
 
@@ -553,7 +603,7 @@ export function App() {
             onOpenMessages={() => setMessagesModalOpen(true)}
             onOpenFavorites={() => setActiveView('favorites')}
             onSelectProduct={setSelectedProduct}
-            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onUpdateOrder={handleUpdateOrder}
             onDeleteOrder={handleDeleteOrder}
             onUpdateProduct={handleUpdateProduct}
             onDeleteProduct={handleDeleteProduct}
@@ -765,6 +815,7 @@ export function App() {
         cart={cart}
         currency={currency}
         selectedLocation={selectedLocation}
+        userEmail={userEmail}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
         onCheckoutSuccess={handleCheckoutSuccess}

@@ -58,6 +58,8 @@ const orderSchema = new mongoose.Schema(
     totalMzn: { type: Number, required: true },
     status: { type: String, default: 'Em Trânsito Marítimo' },
     paymentMethod: String,
+    paymentStatus: { type: String, default: 'Aguardando Confirmação' },
+    stripeSessionId: String,
     trackingCode: String,
     port: String,
     eta: String,

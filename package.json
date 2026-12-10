@@ -24,7 +24,8 @@
     "mongoose": "^8.9.5",
     "multer": "^1.4.5-lts.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "stripe": "^23.3.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.1.1",

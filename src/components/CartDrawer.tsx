@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { CartItem, CurrencyCode, MozambiqueLocation } from '../types';
 import { formatPrice } from '../data/catalog';
+import { apiUrl } from '../lib/api';
 
 interface CartDrawerProps {
   open: boolean;
@@ -20,16 +21,17 @@ interface CartDrawerProps {
   cart: CartItem[];
   currency: CurrencyCode;
   selectedLocation: MozambiqueLocation;
+  userEmail?: string;
   onUpdateQty: (productId: string, variant: string, qty: number) => void;
   onRemoveItem: (productId: string, variant: string) => void;
   onCheckoutSuccess: (paymentMethod: string, totalMzn: number) => void;
 }
 
 const PAYMENT_METHODS = [
+  { id: 'card', name: 'Cartão Visa / Mastercard (Stripe)', desc: 'Pagamento online seguro via Stripe Checkout', icon: <CreditCard className="w-4 h-4 text-[#0056d2]" /> },
   { id: 'mpesa', name: 'M-Pesa (Vodacom MZ)', desc: 'Pagamento instantâneo via USSD / App', icon: <Smartphone className="w-4 h-4 text-rose-600" /> },
   { id: 'emola', name: 'e-Mola (Movitel MZ)', desc: 'Transferência móvel sem taxas extras', icon: <Smartphone className="w-4 h-4 text-amber-600" /> },
   { id: 'bim', name: 'Transferência Millennium BIM / BCI', desc: 'NIB Corporativo Solutions Importadora', icon: <Building className="w-4 h-4 text-[#0056d2]" /> },
-  { id: 'card', name: 'Cartão Visa / Mastercard + Trade Assurance', desc: 'Garantia Comercial protegida 100%', icon: <CreditCard className="w-4 h-4 text-emerald-600" /> },
 ];
 
 export const CartDrawer: React.FC<CartDrawerProps> = ({
@@ -38,13 +40,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   cart,
   currency,
   selectedLocation,
+  userEmail,
   onUpdateQty,
   onRemoveItem,
   onCheckoutSuccess,
 }) => {
-  const [selectedPayment, setSelectedPayment] = useState('mpesa');
+  const [selectedPayment, setSelectedPayment] = useState('card');
   const [phoneInput, setPhoneInput] = useState('84 123 4567');
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [stripeLoading, setStripeLoading] = useState(false);
+  const [stripeError, setStripeError] = useState('');
 
   if (!open) return null;
 
@@ -68,7 +73,51 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const totalMzn = subtotalMzn + freightMzn;
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
+    setStripeError('');
+    if (selectedPayment === 'card') {
+      setStripeLoading(true);
+      try {
+        const itemsPayload = cart.map((item) => {
+          const tier =
+            item.product.priceTiers.find(
+              (t) => item.quantity >= t.minQty && (t.maxQty === null || item.quantity <= t.maxQty)
+            ) || item.product.priceTiers[0];
+          return {
+            title: item.product.title,
+            qty: item.quantity,
+            unitPriceMzn: tier.priceMzn,
+            image: item.product.image,
+          };
+        });
+
+        const res = await fetch(apiUrl('/api/payments/stripe/create-checkout-session'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: itemsPayload,
+            freightMzn,
+            userEmail,
+            port: selectedLocation.port,
+            eta: selectedLocation.seaDays,
+            originUrl: window.location.origin,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+          setStripeError(data.error || 'Não foi possível iniciar o Stripe Checkout.');
+          setStripeLoading(false);
+          return;
+        }
+        window.location.href = data.url;
+        return;
+      } catch {
+        setStripeError('Erro de ligação ao servidor Stripe.');
+        setStripeLoading(false);
+        return;
+      }
+    }
+
     const pm = PAYMENT_METHODS.find((p) => p.id === selectedPayment)?.name || 'M-Pesa';
     onCheckoutSuccess(pm, totalMzn);
     setOrderPlaced(true);
@@ -259,11 +308,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
             </div>
 
+            {stripeError && (
+              <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold">
+                {stripeError}
+              </div>
+            )}
+
             <button
               onClick={handleCheckout}
-              className="w-full py-3 rounded-full bg-[#0056d2] hover:bg-[#0041a8] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition cursor-pointer"
+              disabled={stripeLoading}
+              className="w-full py-3 rounded-full bg-[#0056d2] hover:bg-[#0041a8] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition cursor-pointer disabled:opacity-60"
             >
-              <ShieldCheck className="w-4 h-4" /> Pagar com Garantia Comercial
+              <ShieldCheck className="w-4 h-4" />
+              {stripeLoading
+                ? 'A redirecionar para o Stripe...'
+                : selectedPayment === 'card'
+                ? 'Pagar com Cartão (Stripe)'
+                : 'Pagar com Garantia Comercial'}
             </button>
           </div>
         )}
