@@ -164,23 +164,11 @@ export const Header: React.FC<HeaderProps> = ({
             }}
             className="flex items-center gap-2.5 shrink-0 cursor-pointer group text-left"
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0056d2] to-[#002d7a] flex items-center justify-center shadow-md group-hover:scale-105 transition">
-              <svg viewBox="0 0 32 32" className="w-6 h-6 text-white" fill="none">
-                <path
-                  d="M6 10L16 5L26 10V22L16 27L6 22V10Z"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M16 5V16M16 16L26 10M16 16L6 10"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <circle cx="16" cy="21" r="2.2" fill="#60a5fa" />
-              </svg>
-            </div>
+            <img
+              src="/logo.svg"
+              alt="Solutions Importadora"
+              className="w-10 h-10 rounded-xl shadow-md group-hover:scale-105 transition shrink-0"
+            />
             <div className="leading-tight">
               <div className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0056d2]">
                 Solutions <span className="text-[#0a1f44]">Importadora</span>

@@ -1,0 +1,17 @@
+{
+  "name": "Solutions Importadora & Logistics Services",
+  "short_name": "Solutions MZ",
+  "description": "Plataforma B2B de Importação, Logística Marítima/Aérea e Desembaraço Aduaneiro para Moçambique.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a2540",
+  "theme_color": "#0056d2",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
