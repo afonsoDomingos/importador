@@ -51,6 +51,7 @@ export function App() {
   const [searchTab, setSearchTab] = useState<'products' | 'suppliers' | 'logistics'>('products');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel' | 'about'>('home');
+  const [isBooting, setIsBooting] = useState(true);
 
   // Filters
   const [selectedRegion, setSelectedRegion] = useState<string>('ALL');
@@ -87,6 +88,8 @@ export function App() {
   const [activeThreadId, setActiveThreadId] = useState<string>('');
 
   useEffect(() => {
+    let active = true;
+    const minDelay = new Promise((resolve) => setTimeout(resolve, 550));
     const syncFromDb = async () => {
       try {
         const emailQuery =
@@ -138,9 +141,15 @@ export function App() {
         }
       } catch {
         // Fallback to local catalog if API is offline
+      } finally {
+        await minDelay;
+        if (active) setIsBooting(false);
       }
     };
     syncFromDb();
+    return () => {
+      active = false;
+    };
   }, [isLoggedIn, userEmail, userRole]);
 
   // Modals State
@@ -459,6 +468,23 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f4f6f9]">
+      {/* Splash / Loading Spinner ao fazer refresh */}
+      {isBooting && (
+        <div className="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center gap-4">
+          <div className="relative w-24 h-24 flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-4 border-blue-100 border-t-[#0056d2] animate-spin" />
+            <img
+              src="/simbolo-importadora.png"
+              alt="Solutions Importadora"
+              className="w-14 h-14 rounded-2xl object-contain"
+            />
+          </div>
+          <span className="text-xs font-bold tracking-wide text-[#0056d2]">
+            Solutions Importadora & Logistics Services
+          </span>
+        </div>
+      )}
+
       <Header
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
