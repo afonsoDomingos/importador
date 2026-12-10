@@ -148,6 +148,18 @@ export function App() {
   const [messagesModalOpen, setMessagesModalOpen] = useState(false);
   const [lensModalOpen, setLensModalOpen] = useState(false);
   const [sellModalOpen, setSellModalOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<Event & { prompt?: () => Promise<void> } | null>(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as Event & { prompt?: () => Promise<void> });
+      setShowInstallBanner(true);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
 
   const filteredProducts = useMemo(() => {
     let list = [...products];
@@ -770,6 +782,38 @@ export function App() {
           }
         }}
       />
+
+      {/* PWA Install App Prompt */}
+      {showInstallBanner && installPrompt && (
+        <div className="fixed bottom-4 right-4 z-40 bg-white border border-blue-200 shadow-2xl rounded-2xl p-4 max-w-xs flex items-center gap-3">
+          <img
+            src="/simbolo-importadora.png"
+            alt="App"
+            className="w-10 h-10 rounded-xl object-contain shrink-0"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-extrabold text-slate-900">Instalar App Solutions</div>
+            <div className="text-[11px] text-slate-500">Acesso rápido no seu telemóvel</div>
+          </div>
+          <div className="flex flex-col gap-1">
+            <button
+              onClick={async () => {
+                await installPrompt.prompt?.();
+                setShowInstallBanner(false);
+              }}
+              className="px-3 py-1 rounded-full bg-[#0056d2] text-white text-[11px] font-bold cursor-pointer"
+            >
+              Instalar
+            </button>
+            <button
+              onClick={() => setShowInstallBanner(false)}
+              className="text-[10px] text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              Agora não
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import React from 'react';
-import { ShieldCheck, Ship, PhoneCall, MapPin } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShieldCheck, Ship, PhoneCall, MapPin, X } from 'lucide-react';
 
 interface FooterProps {
   onOpenRfq: () => void;
@@ -12,6 +12,8 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenLogistics,
   onOpenSell,
 }) => {
+  const [showPrivacy, setShowPrivacy] = useState(false);
+
   return (
     <footer className="bg-white border-t border-slate-200 mt-12">
       <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-10">
@@ -52,6 +54,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li><button onClick={onOpenRfq} className="hover:text-[#0056d2] cursor-pointer">Chat ao Vivo 24/7</button></li>
               <li><button onClick={onOpenLogistics} className="hover:text-[#0056d2] cursor-pointer">Estado do Contentor</button></li>
               <li><button onClick={onOpenRfq} className="hover:text-[#0056d2] cursor-pointer">Política de Reembolso</button></li>
+              <li><button onClick={() => setShowPrivacy(true)} className="hover:text-[#0056d2] cursor-pointer">Privacidade & Termos</button></li>
             </ul>
           </div>
 
@@ -113,6 +116,27 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
       </div>
+
+      {showPrivacy && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base text-slate-900">
+                Política de Privacidade & Termos de Uso
+              </h3>
+              <button onClick={() => setShowPrivacy(false)} className="p-1.5 rounded-full hover:bg-slate-100 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p>
+              A <strong>Solutions Importadora & Logistics Services, Lda.</strong> (Bairro da Coop, Maputo, Moçambique) recolhe apenas os dados necessários para processar encomendas, cotações (RFQ), desembaraço aduaneiro e entregas em Moçambique.
+            </p>
+            <p>
+              Os seus dados nunca são vendidos a terceiros. Para remoção de conta ou suporte, contacte via WhatsApp <strong>+258 87 950 5901</strong> / <strong>+258 87 926 0334</strong> ou Tel <strong>+258 84 860 6641</strong>.
+            </p>
+          </div>
+        </div>
+      )}
     </footer>
   );
 };
