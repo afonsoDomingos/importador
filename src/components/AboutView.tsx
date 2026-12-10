@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Globe,
   CreditCard,
@@ -14,6 +14,10 @@ import {
   FileText,
   PhoneCall,
   MapPin,
+  Target,
+  Eye,
+  HeartHandshake,
+  ChevronDown,
 } from 'lucide-react';
 import { downloadChecklistPdf } from '../lib/checklistPdf';
 
@@ -98,11 +102,55 @@ const SERVICES = [
   },
 ];
 
+const FAQS = [
+  {
+    q: 'Qual o prazo de entrega das importações?',
+    a: 'Frete aéreo: 3 a 15 dias úteis após o embarque. Frete marítimo: 30 a 60 dias dependendo do porto de origem.',
+  },
+  {
+    q: 'Quanto custa importar?',
+    a: 'Depende do produto, peso, volume e modal. Enviamos cotação detalhada e sem compromisso em 24h.',
+  },
+  {
+    q: 'Como funciona o pagamento aos fornecedores na China?',
+    a: 'Pagamos diretamente em RMB, USD ou EUR. Você paga em meticais com câmbio transparente e comprovativo.',
+  },
+  {
+    q: 'Que documentos preciso fornecer?',
+    a: 'Particulares: BI/passaporte e NUIT. Empresas: NUIT, alvará e fatura proforma. Tratamos da documentação alfandegária.',
+  },
+  {
+    q: 'É seguro? Tenho garantia?',
+    a: 'Sim — inspeção pré-embarque, seguro opcional e acompanhamento ponto-a-ponto até a sua porta.',
+  },
+  {
+    q: 'Importam qualquer produto?',
+    a: 'Sim, exceto produtos proibidos pela legislação moçambicana.',
+  },
+  {
+    q: 'Quais cidades de Moçambique atendem?',
+    a: 'Entregamos em todo o país: Maputo, Matola, Beira, Nampula, Pemba e demais províncias.',
+  },
+  {
+    q: 'Qual o pedido mínimo?',
+    a: 'Não temos pedido mínimo. Atendemos desde encomendas pessoais até importações industriais.',
+  },
+  {
+    q: 'Posso acompanhar o meu pedido?',
+    a: 'Sim. Enviamos atualizações regulares por WhatsApp e código de rastreio quando aplicável.',
+  },
+  {
+    q: 'Como começo?',
+    a: 'Mande uma mensagem para +258 87 926 0334 ou preencha o formulário de orçamento. Respondemos em até 1h útil.',
+  },
+];
+
 export const AboutView: React.FC<AboutViewProps> = ({
   onOpenRfq,
   onOpenLogistics,
   onBackToCatalog,
 }) => {
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   return (
     <section className="max-w-[1440px] mx-auto px-4 lg:px-6 py-8 space-y-12">
       {/* Header Banner */}
@@ -132,6 +180,71 @@ export const AboutView: React.FC<AboutViewProps> = ({
           >
             Ver Catálogo
           </button>
+        </div>
+      </div>
+
+      {/* Quem somos */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-3">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#0056d2]">
+          Quem somos
+        </span>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          Solutions Importadora & Logistics Services
+        </h2>
+        <div className="space-y-3 text-sm text-slate-600 leading-relaxed max-w-4xl">
+          <p>
+            A <strong>Solutions Importadora & Logistics Services</strong> nasceu para resolver um problema real em Moçambique: a dificuldade de importar produtos do exterior, pagar fornecedores internacionais e gerir toda a logística envolvida.
+          </p>
+          <p>
+            Hoje, oferecemos um serviço <em>end-to-end</em>: compramos no exterior, pagamos os seus fornecedores na China, gerimos o transporte aéreo ou marítimo e entregamos na sua porta. Também fornecemos equipamentos industriais sob encomenda com instalação e suporte técnico contínuo.
+          </p>
+          <p className="font-semibold text-slate-800">
+            Sediados em Maputo, atendemos empresas e particulares em todo o país.
+          </p>
+        </div>
+      </div>
+
+      {/* Os nossos princípios: Missão, Visão, Valores */}
+      <div>
+        <div className="mb-5">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0056d2]">
+            Os nossos princípios
+          </span>
+          <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
+            Missão, Visão e Valores
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0056d2] flex items-center justify-center">
+              <Target className="w-5 h-5" />
+            </div>
+            <h3 className="font-extrabold text-lg text-slate-900">Missão</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Resolver toda a cadeia de importação internacional para empresas e particulares em Moçambique, com simplicidade e segurança.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0056d2] flex items-center justify-center">
+              <Eye className="w-5 h-5" />
+            </div>
+            <h3 className="font-extrabold text-lg text-slate-900">Visão</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Ser a referência de confiança em importação e logística completa em Moçambique.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-[#0056d2] flex items-center justify-center">
+              <HeartHandshake className="w-5 h-5" />
+            </div>
+            <h3 className="font-extrabold text-lg text-slate-900">Valores</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Transparência, rapidez, atendimento personalizado e compromisso com cada cliente.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -337,6 +450,49 @@ export const AboutView: React.FC<AboutViewProps> = ({
             <MapPin className="w-4 h-4 text-[#0056d2]" />
             <span>Bairro da Coop, próximo à Praça da OMM, Rua D / Rua Luís Alcântara dos Santos nº 12, Maputo</span>
           </div>
+        </div>
+      </div>
+
+      {/* Perguntas Frequentes (FAQ) */}
+      <div className="max-w-4xl mx-auto space-y-4">
+        <div className="text-center mb-6">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0056d2]">
+            Dúvidas Frequentes
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            Perguntas Frequentes
+          </h2>
+        </div>
+
+        <div className="space-y-3">
+          {FAQS.map((item, idx) => {
+            const isOpen = openFaqIdx === idx;
+            return (
+              <div
+                key={item.q}
+                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
+              >
+                <button
+                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition"
+                >
+                  <span className="font-bold text-sm sm:text-base text-slate-900">
+                    {item.q}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#0056d2] shrink-0 transition-transform ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="px-6 pb-4 pt-1 text-sm text-slate-600 border-t border-slate-100 leading-relaxed">
+                    {item.a}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
