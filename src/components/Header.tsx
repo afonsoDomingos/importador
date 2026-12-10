@@ -467,6 +467,28 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
+        {/* Mobile Quick Location & Currency Bar */}
+        <div className="flex md:hidden items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-100 text-[11px]">
+          <button
+            onClick={onOpenLocationModal}
+            className="flex items-center gap-1.5 font-semibold text-slate-700 hover:text-[#0056d2] cursor-pointer"
+          >
+            <span className="inline-block w-3.5 h-2.5 rounded-[2px] overflow-hidden border border-slate-200 relative bg-[#007168]">
+              <span className="absolute inset-x-0 top-1/3 h-1/3 bg-[#111827] border-y border-white" />
+              <span className="absolute inset-x-0 bottom-0 h-1/3 bg-[#fce100]" />
+              <span className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#d21034]" />
+            </span>
+            <span>Entrega: {selectedLocation.city}</span>
+          </button>
+          <button
+            onClick={onOpenCurrencyModal}
+            className="flex items-center gap-1 font-semibold text-[#0056d2] cursor-pointer"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Português-{currency}</span>
+          </button>
+        </div>
+
         {/* Sub-Navigation Bar (Matching Screenshot 1 & 5) */}
         <div className="flex items-center justify-between gap-4 mt-2.5 pt-2 border-t border-slate-100 text-xs sm:text-sm">
           <div className="flex items-center gap-5 overflow-x-auto no-scrollbar py-1">
