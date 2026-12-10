@@ -340,11 +340,9 @@ export const Header: React.FC<HeaderProps> = ({
                 aria-label="Conta de utilizador"
               >
                 <User className="w-5 h-5" />
-                {isLoggedIn && (
-                  <span className="hidden lg:inline text-xs font-semibold text-slate-800">
-                    {userName}
-                  </span>
-                )}
+                <span className="hidden lg:inline text-xs font-semibold text-slate-800">
+                  {isLoggedIn ? userName : 'Entrar'}
+                </span>
               </button>
 
               {showUserMenu && (

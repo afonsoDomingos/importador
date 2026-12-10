@@ -108,14 +108,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [newUserPass, setNewUserPass] = useState('');
 
   const totalSpentMzn = orders.reduce((acc, o) => acc + o.totalMzn, 0);
-  const monthlyData = [
-    { month: 'Jul', value: 42 },
-    { month: 'Ago', value: 68 },
-    { month: 'Set', value: 55 },
-    { month: 'Out', value: 84 },
-    { month: 'Nov', value: 92 },
-    { month: 'Dez', value: 100 },
-  ];
+  const maxOrderMzn = Math.max(1, ...orders.map((o) => o.totalMzn));
+  const chartOrders = orders.slice(0, 6).reverse();
 
   return (
     <section className="max-w-[1440px] mx-auto px-4 lg:px-6 py-6 space-y-6">
@@ -177,7 +171,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {formatPrice(totalSpentMzn, currency)}
           </div>
           <div className="text-[11px] text-emerald-600 font-semibold mt-1">
-            +18% este mês · Garantia Comercial ativa
+            {orders.length} {orders.length === 1 ? 'pedido registado' : 'pedidos registados'} no MongoDB
           </div>
         </div>
 
@@ -266,26 +260,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
             <div>
               <h3 className="font-extrabold text-sm text-slate-900">
-                Volume de Importações (Últimos 6 Meses)
+                Volume de Pedidos Reais (MongoDB)
               </h3>
               <p className="text-xs text-slate-500">
                 Consolidação China / Dubai → Moçambique
               </p>
             </div>
 
-            <div className="h-44 flex items-end justify-between gap-3 pt-4 px-2 border-b border-slate-100">
-              {monthlyData.map((d) => (
-                <div key={d.month} className="flex-1 flex flex-col items-center gap-2">
-                  <div
-                    style={{ height: `${d.value}%` }}
-                    className="w-full max-w-[36px] rounded-t-xl bg-gradient-to-t from-[#0056d2] to-[#60a5fa] transition-all"
-                  />
-                  <span className="text-[11px] font-semibold text-slate-500 pb-2">
-                    {d.month}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {chartOrders.length === 0 ? (
+              <div className="h-44 flex items-center justify-center text-xs text-slate-400 border-b border-slate-100">
+                Ainda não existem pedidos registados na base de dados.
+              </div>
+            ) : (
+              <div className="h-44 flex items-end justify-between gap-3 pt-4 px-2 border-b border-slate-100">
+                {chartOrders.map((o) => (
+                  <div key={o.id} className="flex-1 flex flex-col items-center gap-2">
+                    <div
+                      style={{ height: `${Math.max(15, Math.round((o.totalMzn / maxOrderMzn) * 100))}%` }}
+                      className="w-full max-w-[36px] rounded-t-xl bg-gradient-to-t from-[#0056d2] to-[#60a5fa] transition-all"
+                      title={formatPrice(o.totalMzn, currency)}
+                    />
+                    <span className="text-[10px] font-semibold text-slate-500 pb-2 truncate max-w-[56px]">
+                      {o.id.slice(-5)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2.5">
               <button

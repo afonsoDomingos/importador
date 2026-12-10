@@ -21,9 +21,6 @@ import {
 } from './types';
 import {
   CATEGORIES,
-  INITIAL_CHATS,
-  INITIAL_ORDERS,
-  INITIAL_RFQS,
   MOZAMBIQUE_LOCATIONS,
   PRODUCTS,
   formatPrice,
@@ -60,23 +57,31 @@ export function App() {
   const [onlyReadyMz, setOnlyReadyMz] = useState(false);
   const [sortBy, setSortBy] = useState<'relevance' | 'price-asc' | 'price-desc' | 'sold'>('relevance');
 
-  // User & Localization State
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
-  const [userName, setUserName] = useState('Afonso');
-  const [userRole, setUserRole] = useState<'admin' | 'buyer'>('buyer');
+  // User & Localization State (Real session from MongoDB + localStorage)
+  const [savedUser] = useState<{ name: string; email: string; role: 'admin' | 'buyer' } | null>(() => {
+    try {
+      const raw = localStorage.getItem('solutions_user');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isLoggedIn, setIsLoggedIn] = useState(Boolean(savedUser));
+  const [userName, setUserName] = useState(savedUser?.name || '');
+  const [userRole, setUserRole] = useState<'admin' | 'buyer'>(savedUser?.role || 'buyer');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState<MozambiqueLocation>(MOZAMBIQUE_LOCATIONS[0]);
   const [currency, setCurrency] = useState<CurrencyCode>('MZN');
 
-  // Commerce State (synced with MongoDB)
+  // Commerce State (100% real data from MongoDB)
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [favorites, setFavorites] = useState<string[]>(['prod-6', 'prod-1']);
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
-  const [rfqs, setRfqs] = useState<RfqRequest[]>(INITIAL_RFQS);
-  const [chats, setChats] = useState<ChatThread[]>(INITIAL_CHATS);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [rfqs, setRfqs] = useState<RfqRequest[]>([]);
+  const [chats, setChats] = useState<ChatThread[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
-  const [activeThreadId, setActiveThreadId] = useState<string>(INITIAL_CHATS[0].id);
+  const [activeThreadId, setActiveThreadId] = useState<string>('');
 
   useEffect(() => {
     const syncFromDb = async () => {
@@ -106,15 +111,18 @@ export function App() {
         }
         if (ordRes.ok) {
           const dbOrders = await ordRes.json();
-          if (Array.isArray(dbOrders) && dbOrders.length > 0) setOrders(dbOrders);
+          if (Array.isArray(dbOrders)) setOrders(dbOrders);
         }
         if (rfqRes.ok) {
           const dbRfqs = await rfqRes.json();
-          if (Array.isArray(dbRfqs) && dbRfqs.length > 0) setRfqs(dbRfqs);
+          if (Array.isArray(dbRfqs)) setRfqs(dbRfqs);
         }
         if (chatRes.ok) {
           const dbChats = await chatRes.json();
-          if (Array.isArray(dbChats) && dbChats.length > 0) setChats(dbChats);
+          if (Array.isArray(dbChats)) {
+            setChats(dbChats);
+            if (dbChats.length > 0) setActiveThreadId(dbChats[0].id);
+          }
         }
         if (userRes.ok) {
           const dbUsers = await userRes.json();
@@ -271,7 +279,7 @@ export function App() {
           {
             id: `m-${Date.now()}`,
             sender: 'supplier',
-            text: `Olá ${userName}! Bem-vindo à ${product.supplierName}. Temos disponibilidade imediata para envio para ${selectedLocation.city} (${selectedLocation.port}). Como podemos ajudar?`,
+            text: `Olá${userName ? ` ${userName}` : ''}! Bem-vindo à ${product.supplierName}. Temos disponibilidade imediata para envio para ${selectedLocation.city} (${selectedLocation.port}). Como podemos ajudar?`,
             time: 'Agora',
           },
         ],
@@ -455,7 +463,9 @@ export function App() {
         userRole={userRole}
         isLoggedIn={isLoggedIn}
         onToggleAuth={() => {
+          localStorage.removeItem('solutions_user');
           setIsLoggedIn(false);
+          setUserName('');
           setUserRole('buyer');
         }}
         onOpenAuthModal={() => setAuthModalOpen(true)}
@@ -745,6 +755,7 @@ export function App() {
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={(user) => {
+          localStorage.setItem('solutions_user', JSON.stringify(user));
           setIsLoggedIn(true);
           setUserName(user.name);
           setUserRole(user.role);
