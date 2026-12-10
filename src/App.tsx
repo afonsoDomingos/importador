@@ -320,7 +320,16 @@ export function App() {
     );
   };
 
-  const handleCheckoutSuccess = (paymentMethod: string, totalMzn: number) => {
+  const handleCheckoutSuccess = (
+    paymentMethod: string,
+    totalMzn: number,
+    createdOrder?: Order
+  ) => {
+    if (createdOrder) {
+      setOrders((prev) => [createdOrder, ...prev]);
+      setCart([]);
+      return;
+    }
     const newOrder: Order = {
       id: `SOL-MZ-${Math.floor(10000 + Math.random() * 89999)}`,
       date: 'Hoje',

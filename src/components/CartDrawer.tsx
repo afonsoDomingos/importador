@@ -11,7 +11,7 @@ import {
   Plane,
   Truck,
 } from 'lucide-react';
-import { CartItem, CurrencyCode, MozambiqueLocation } from '../types';
+import { CartItem, CurrencyCode, MozambiqueLocation, Order } from '../types';
 import { formatPrice } from '../data/catalog';
 import { apiUrl } from '../lib/api';
 
@@ -24,7 +24,7 @@ interface CartDrawerProps {
   userEmail?: string;
   onUpdateQty: (productId: string, variant: string, qty: number) => void;
   onRemoveItem: (productId: string, variant: string) => void;
-  onCheckoutSuccess: (paymentMethod: string, totalMzn: number) => void;
+  onCheckoutSuccess: (paymentMethod: string, totalMzn: number, createdOrder?: Order) => void;
 }
 
 const PAYMENT_METHODS = [
@@ -48,6 +48,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [selectedPayment, setSelectedPayment] = useState('card');
   const [phoneInput, setPhoneInput] = useState('84 123 4567');
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placedMessage, setPlacedMessage] = useState('');
   const [stripeLoading, setStripeLoading] = useState(false);
   const [stripeError, setStripeError] = useState('');
 
@@ -75,22 +76,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const handleCheckout = async () => {
     setStripeError('');
+    const itemsPayload = cart.map((item) => {
+      const tier =
+        item.product.priceTiers.find(
+          (t) => item.quantity >= t.minQty && (t.maxQty === null || item.quantity <= t.maxQty)
+        ) || item.product.priceTiers[0];
+      return {
+        title: item.product.title,
+        qty: item.quantity,
+        unitPriceMzn: tier.priceMzn,
+        image: item.product.image,
+      };
+    });
+
     if (selectedPayment === 'card') {
       setStripeLoading(true);
       try {
-        const itemsPayload = cart.map((item) => {
-          const tier =
-            item.product.priceTiers.find(
-              (t) => item.quantity >= t.minQty && (t.maxQty === null || item.quantity <= t.maxQty)
-            ) || item.product.priceTiers[0];
-          return {
-            title: item.product.title,
-            qty: item.quantity,
-            unitPriceMzn: tier.priceMzn,
-            image: item.product.image,
-          };
-        });
-
         const res = await fetch(apiUrl('/api/payments/stripe/create-checkout-session'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -118,7 +119,46 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       }
     }
 
-    const pm = PAYMENT_METHODS.find((p) => p.id === selectedPayment)?.name || 'M-Pesa';
+    if (selectedPayment === 'mpesa' || selectedPayment === 'emola') {
+      setStripeLoading(true);
+      try {
+        const endpoint =
+          selectedPayment === 'mpesa' ? '/api/payments/mpesa/c2b' : '/api/payments/emola/c2b';
+        const res = await fetch(apiUrl(endpoint), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: phoneInput,
+            totalMzn,
+            items: itemsPayload,
+            userEmail,
+            port: selectedLocation.port,
+            eta: selectedLocation.seaDays,
+          }),
+        });
+        const data = await res.json();
+        setStripeLoading(false);
+        if (!res.ok) {
+          setStripeError(data.error || 'Erro ao processar pagamento móvel.');
+          return;
+        }
+        setPlacedMessage(data.message || 'Pedido registado!');
+        onCheckoutSuccess(data.order?.paymentMethod || selectedPayment, totalMzn, data.order);
+        setOrderPlaced(true);
+        setTimeout(() => {
+          setOrderPlaced(false);
+          setPlacedMessage('');
+          onClose();
+        }, 2600);
+        return;
+      } catch {
+        setStripeLoading(false);
+        setStripeError('Erro de ligação ao servidor.');
+        return;
+      }
+    }
+
+    const pm = PAYMENT_METHODS.find((p) => p.id === selectedPayment)?.name || 'Transferência BIM/BCI';
     onCheckoutSuccess(pm, totalMzn);
     setOrderPlaced(true);
     setTimeout(() => {
@@ -152,7 +192,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
               <h3 className="text-xl font-extrabold text-slate-900">Pedido Confirmado!</h3>
               <p className="text-sm text-slate-600 max-w-xs mx-auto">
-                O seu pedido foi registado com Garantia Comercial Solutions Importadora. Pode acompanhar o envio em "Pedidos & Rastreio".
+                {placedMessage ||
+                  'O seu pedido foi registado com Garantia Comercial Solutions Importadora. Pode acompanhar o envio em "Pedidos & Rastreio".'}
               </p>
             </div>
           ) : cart.length === 0 ? (

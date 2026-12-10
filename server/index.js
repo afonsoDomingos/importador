@@ -343,6 +343,166 @@ app.post('/api/payments/stripe/confirm', async (req, res) => {
   }
 });
 
+// Helper: normalize MZ phone to 258XXXXXXXXX
+function formatMzPhone(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('258')) return digits;
+  return `258${digits}`;
+}
+
+// Helper: generate Vodacom M-Pesa RSA Bearer Token
+function buildMpesaBearerToken(apiKey, publicKeyPem) {
+  const formattedPem = publicKeyPem.includes('BEGIN PUBLIC KEY')
+    ? publicKeyPem
+    : `-----BEGIN PUBLIC KEY-----\n${publicKeyPem}\n-----END PUBLIC KEY-----`;
+  const encrypted = crypto.publicEncrypt(
+    { key: formattedPem, padding: crypto.constants.RSA_PKCS1_PADDING },
+    Buffer.from(apiKey, 'utf8')
+  );
+  return encrypted.toString('base64');
+}
+
+// M-Pesa C2B (Vodacom MZ)
+app.post('/api/payments/mpesa/c2b', async (req, res) => {
+  try {
+    const { phone, totalMzn, items, userEmail, port, eta } = req.body;
+    const msisdn = formatMzPhone(phone);
+    const orderId = `SOL-MZ-${Math.floor(10000 + Math.random() * 89999)}`;
+    const txRef = `MPESA${Date.now()}`.slice(0, 20);
+
+    const apiKey = process.env.MPESA_API_KEY;
+    const publicKey = process.env.MPESA_PUBLIC_KEY;
+    const spCode = process.env.MPESA_SERVICE_PROVIDER_CODE;
+    const baseUrl = (process.env.MPESA_BASE_URL || 'https://api.sandbox.vm.co.mz:18352').replace(/\/$/, '');
+
+    let paymentStatus = 'Aguardando Confirmação';
+    let mode = 'pending_config';
+    let gatewayMessage =
+      'Pedido registado! Adicione MPESA_API_KEY, MPESA_PUBLIC_KEY e MPESA_SERVICE_PROVIDER_CODE no Render para débito USSD automático.';
+
+    if (apiKey && publicKey && spCode) {
+      const token = buildMpesaBearerToken(apiKey, publicKey);
+      const mpesaRes = await fetch(`${baseUrl}/ipg/v1x/c2bPayment/singleStage/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          Origin: '*',
+        },
+        body: JSON.stringify({
+          input_TransactionReference: txRef,
+          input_CustomerMSISDN: msisdn,
+          input_Amount: Number(totalMzn).toFixed(2),
+          input_ThirdPartyReference: orderId,
+          input_ServiceProviderCode: spCode,
+        }),
+      });
+      const mpesaData = await mpesaRes.json().catch(() => ({}));
+      if (mpesaRes.ok && (mpesaData.output_ResponseCode === 'INS-0' || mpesaData.output_TransactionID)) {
+        paymentStatus = 'Pago (M-Pesa/e-Mola)';
+        mode = 'live';
+        gatewayMessage = `Pagamento M-Pesa confirmado (${mpesaData.output_TransactionID || txRef}).`;
+      } else {
+        return res.status(400).json({
+          error: mpesaData.output_ResponseDesc || 'Pagamento M-Pesa não confirmado pelo cliente.',
+        });
+      }
+    }
+
+    const order = await OrderModel.create({
+      id: orderId,
+      userEmail: userEmail || '',
+      date: new Date().toLocaleDateString('pt-MZ'),
+      items: (items || []).map((i) => ({
+        title: i.title,
+        qty: i.qty,
+        priceMzn: i.unitPriceMzn,
+        image: i.image,
+      })),
+      totalMzn: Number(totalMzn),
+      status: paymentStatus === 'Pago (M-Pesa/e-Mola)' ? 'Em Trânsito Marítimo' : 'Aguardando Pagamento',
+      paymentMethod: `M-Pesa (${msisdn})`,
+      paymentStatus,
+      trackingCode: `SOL-${Math.floor(100000 + Math.random() * 899999)}`,
+      port: port || 'Porto de Maputo',
+      eta: eta || '28-35 dias',
+    });
+
+    res.json({ ok: true, mode, message: gatewayMessage, order });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// e-Mola C2B (Movitel MZ)
+app.post('/api/payments/emola/c2b', async (req, res) => {
+  try {
+    const { phone, totalMzn, items, userEmail, port, eta } = req.body;
+    const msisdn = formatMzPhone(phone);
+    const orderId = `SOL-MZ-${Math.floor(10000 + Math.random() * 89999)}`;
+    const txRef = `EMOLA${Date.now()}`.slice(0, 20);
+
+    const apiKey = process.env.EMOLA_API_KEY;
+    const partnerCode = process.env.EMOLA_PARTNER_CODE;
+    const baseUrl = (process.env.EMOLA_BASE_URL || '').replace(/\/$/, '');
+
+    let paymentStatus = 'Aguardando Confirmação';
+    let mode = 'pending_config';
+    let gatewayMessage =
+      'Pedido registado! Adicione EMOLA_API_KEY, EMOLA_PARTNER_CODE e EMOLA_BASE_URL no Render para débito e-Mola automático.';
+
+    if (apiKey && partnerCode && baseUrl) {
+      const emolaRes = await fetch(`${baseUrl}/c2b`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          partnerCode,
+          msisdn,
+          amount: Math.round(Number(totalMzn)),
+          reference: orderId,
+          transactionId: txRef,
+        }),
+      });
+      const emolaData = await emolaRes.json().catch(() => ({}));
+      if (emolaRes.ok) {
+        paymentStatus = 'Pago (M-Pesa/e-Mola)';
+        mode = 'live';
+        gatewayMessage = `Pagamento e-Mola confirmado (${emolaData.transactionId || txRef}).`;
+      } else {
+        return res.status(400).json({
+          error: emolaData.message || 'Pagamento e-Mola não confirmado pelo cliente.',
+        });
+      }
+    }
+
+    const order = await OrderModel.create({
+      id: orderId,
+      userEmail: userEmail || '',
+      date: new Date().toLocaleDateString('pt-MZ'),
+      items: (items || []).map((i) => ({
+        title: i.title,
+        qty: i.qty,
+        priceMzn: i.unitPriceMzn,
+        image: i.image,
+      })),
+      totalMzn: Number(totalMzn),
+      status: paymentStatus === 'Pago (M-Pesa/e-Mola)' ? 'Em Trânsito Marítimo' : 'Aguardando Pagamento',
+      paymentMethod: `e-Mola (${msisdn})`,
+      paymentStatus,
+      trackingCode: `SOL-${Math.floor(100000 + Math.random() * 899999)}`,
+      port: port || 'Porto de Maputo',
+      eta: eta || '28-35 dias',
+    });
+
+    res.json({ ok: true, mode, message: gatewayMessage, order });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // RFQs
 app.get('/api/rfqs', async (req, res) => {
   try {
