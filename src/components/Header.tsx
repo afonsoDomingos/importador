@@ -54,7 +54,7 @@ interface HeaderProps {
   onOpenSellModal: () => void;
   onSelectCategory: (catId: string | null) => void;
   activeView: string;
-  onChangeView: (view: 'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel') => void;
+  onChangeView: (view: 'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel' | 'about') => void;
   favoritesCount: number;
   userName: string;
   userRole: 'admin' | 'buyer';
@@ -535,6 +535,22 @@ export const Header: React.FC<HeaderProps> = ({
               className="font-medium text-slate-700 hover:text-[#0056d2] whitespace-nowrap flex items-center gap-1 cursor-pointer"
             >
               <Truck className="w-3.5 h-3.5 text-[#0056d2]" /> Simulador Frete & Alfândega MZ
+            </button>
+
+            {/* Sobre Nós */}
+            <button
+              onClick={() => {
+                setShowVerifiedMega(false);
+                setShowCategoriesMega(false);
+                onChangeView('about');
+              }}
+              className={`font-semibold whitespace-nowrap pb-0.5 border-b-2 transition cursor-pointer ${
+                activeView === 'about'
+                  ? 'text-[#0056d2] border-[#0056d2]'
+                  : 'text-slate-700 border-transparent hover:text-[#0056d2]'
+              }`}
+            >
+              Sobre Nós
             </button>
           </div>
 

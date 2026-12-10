@@ -44,12 +44,13 @@ import {
 import { Footer } from './components/Footer';
 import { AdminUser, DashboardView } from './components/DashboardView';
 import { AuthModal } from './components/AuthModal';
+import { AboutView } from './components/AboutView';
 
 export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTab, setSearchTab] = useState<'products' | 'suppliers' | 'logistics'>('products');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel'>('home');
+  const [activeView, setActiveView] = useState<'home' | 'dropshipping' | 'verified' | 'favorites' | 'panel' | 'about'>('home');
 
   // Filters
   const [onlyVerified, setOnlyVerified] = useState(false);
@@ -472,8 +473,13 @@ export function App() {
       />
 
       <main className="flex-1">
-        {/* Dashboard Completo Solutions Importadora */}
-        {activeView === 'panel' ? (
+        {activeView === 'about' ? (
+          <AboutView
+            onOpenRfq={() => setRfqModalOpen(true)}
+            onOpenLogistics={() => setLogisticsModalOpen(true)}
+            onBackToCatalog={() => setActiveView('home')}
+          />
+        ) : activeView === 'panel' ? (
           <DashboardView
             userName={userName}
             userRole={userRole}
